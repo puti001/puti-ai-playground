@@ -1,0 +1,12 @@
+{
+  "title": "國小英語：動物單字",
+  "type": "pairs",
+  "items": [
+    { "term": "Elephant", "match": "大象" },
+    { "term": "Giraffe", "match": "長頸鹿" },
+    { "term": "Penguin", "match": "企鵝" },
+    { "term": "Kangaroo", "match": "袋鼠" },
+    { "term": "Dolphin", "match": "海豚" },
+    { "term": "Cheetah", "match": "獵豹" }
+  ]
+}

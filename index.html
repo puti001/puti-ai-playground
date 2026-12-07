@@ -1,0 +1,2319 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Puti-AI 學習遊樂園</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --bg: #FAF5EC;
+      --glow1: rgba(230, 169, 77, 0.12);
+      --glow2: rgba(107, 144, 128, 0.12);
+      --card: #FFFDF9;
+      --card-alt: #FAF5EC;
+      --card-hover: #EFE6D8;
+      --border: #E8DFD1;
+      --text: #3B332B;
+      --muted: #7A6F64;
+      --primary: #D96B52;
+      --primary-hover: #C45A42;
+      --primary-text: #FFFDF9;
+      --secondary: #6B9080;
+      --secondary-hover: #5A7D6E;
+      --success-bg: #EAF4EE;
+      --success-border: #6B9080;
+      --success-text: #2F5D46;
+      --error-bg: #FDECE8;
+      --error-border: #D96B52;
+      --error-text: #A83E28;
+      --amber-bg: #FDF3E1;
+      --amber-border: #E6A94D;
+      --amber-text: #B87314;
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 15%, var(--glow1) 0%, transparent 38%),
+        radial-gradient(circle at 88% 82%, var(--glow2) 0%, transparent 40%);
+      color: var(--text);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .wafu-card {
+      background-color: var(--card);
+      border: 2px solid var(--border);
+      box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.10);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.88); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake { animation: shake 0.35s ease-in-out; }
+    @keyframes moleUp {
+      0% { transform: translateY(100%); }
+      100% { transform: translateY(0%); }
+    }
+    .mole-up { animation: moleUp 0.18s ease-out forwards; }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .float-slow { animation: floatSlow 2.8s ease-in-out infinite; }
+    .confetti-piece {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body class="antialiased m-0 p-0 min-h-screen">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-5 min-w-0">
+
+    <!-- Header -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-5 border-b-2 border-[var(--border)]">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-[var(--primary)] text-[var(--primary-text)] flex items-center justify-center text-2xl shadow-sm float-slow shrink-0">
+          🎡
+        </div>
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text)]">
+            Puti-AI 學習遊樂園
+          </h1>
+          <p class="text-sm sm:text-base text-[var(--muted)] mt-0.5">
+            暖心課堂小幫手・一份題庫一鍵玩遍 8 種互動遊戲 🌸
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Theme Picker -->
+        <select id="theme-select" onchange="applyTheme(this.value)" aria-label="選擇佈景主題"
+          class="px-3 py-2.5 rounded-xl text-sm font-bold border-2 border-[var(--border)] bg-[var(--card)] text-[var(--text)] hover:bg-[var(--card-hover)] cursor-pointer transition focus:outline-none">
+          <option value="warm">🌸 日式暖心</option>
+          <option value="matcha">🍵 京都抹茶</option>
+          <option value="ocean">🌊 晴空海風</option>
+          <option value="night">🌙 星空夜讀</option>
+        </select>
+
+        <button id="sound-toggle" onclick="toggleSound()"
+          class="px-3.5 py-2.5 rounded-xl text-sm font-bold border-2 border-[var(--border)] bg-[var(--card)] text-[var(--text)] hover:bg-[var(--card-hover)] active:scale-95 transition cursor-pointer">
+          🔊 音效開
+        </button>
+        <button id="tab-play" onclick="switchView('play')"
+          class="px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition active:scale-95 cursor-pointer bg-[var(--primary)] text-[var(--primary-text)] shadow-sm">
+          🎮 遊樂園
+        </button>
+        <button id="tab-bank" onclick="switchView('bank')"
+          class="px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition active:scale-95 cursor-pointer bg-[var(--card)] text-[var(--text)] border-2 border-[var(--border)] hover:bg-[var(--card-hover)]">
+          📝 題庫管理
+        </button>
+      </div>
+    </header>
+
+    <!-- Current Bank Banner -->
+    <div class="wafu-card rounded-2xl px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="px-3 py-1 rounded-lg bg-[var(--success-bg)] text-[var(--success-text)] text-xs sm:text-sm font-extrabold shrink-0 border border-[var(--success-border)]" id="banner-type">PAIRS</span>
+        <span class="text-base sm:text-lg font-bold truncate text-[var(--text)]" id="banner-title">載入中...</span>
+        <span class="text-sm sm:text-base text-[var(--muted)] shrink-0" id="banner-count">(0 題)</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="bank-library-select" onchange="selectFromLibrary(this.value)" aria-label="切換題庫"
+          class="px-3 py-2 rounded-xl border-2 border-[var(--border)] bg-[var(--card-alt)] hover:bg-[var(--card-hover)] text-[var(--text)] text-sm font-bold cursor-pointer max-w-[210px] truncate focus:outline-none">
+        </select>
+        <button id="save-bank-btn" onclick="saveCurrentToLibrary()"
+          class="px-3.5 py-2 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--primary-text)] text-sm font-bold active:scale-95 cursor-pointer transition">
+          💾 存到書櫃
+        </button>
+        <button onclick="openCloudModal()"
+          class="px-3.5 py-2 rounded-xl border-2 border-[var(--primary)] bg-[var(--card)] hover:bg-[var(--primary)] hover:text-[var(--primary-text)] text-[var(--text)] text-sm font-bold active:scale-95 cursor-pointer transition">
+          ☁️ 雲端題庫
+        </button>
+        <button id="delete-bank-btn" onclick="deleteCurrentFromLibrary()" title="從書櫃移除此題庫"
+          class="hidden px-3 py-2 rounded-xl border-2 border-[var(--border)] bg-[var(--card-alt)] hover:bg-[var(--error-bg)] text-sm font-bold active:scale-95 cursor-pointer transition">
+          🗑️
+        </button>
+      </div>
+    </div>
+
+    <!-- VIEW 1: PLAY GAMES -->
+    <main id="view-play" class="space-y-4">
+      <!-- Game Mode Selector -->
+      <div class="flex items-center gap-2.5 overflow-x-auto pb-1.5 whitespace-nowrap" id="game-tabs">
+        <button data-mode="quiz" onclick="SoundFX.playClick(); selectGame('quiz')" class="game-tab px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">❓ 選擇題</button>
+        <button data-mode="match" onclick="SoundFX.playClick(); selectGame('match')" class="game-tab px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🧩 連連看</button>
+        <button data-mode="memory" onclick="SoundFX.playClick(); selectGame('memory')" class="game-tab px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🧠 翻牌記憶</button>
+        <button data-mode="wheel" onclick="SoundFX.playClick(); selectGame('wheel')" class="game-tab px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🎡 幸運轉盤</button>
+        <button data-mode="box" onclick="SoundFX.playClick(); selectGame('box')" class="game-tab px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🎁 開寶箱</button>
+        <button data-mode="mole" onclick="SoundFX.playClick(); selectGame('mole')" class="game-tab px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🔨 打地鼠</button>
+        <button data-mode="turret" onclick="SoundFX.playClick(); selectGame('turret')" class="game-tab px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🚀 防空砲台</button>
+        <button data-mode="drone" onclick="SoundFX.playClick(); selectGame('drone')" class="game-tab px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🛸 射擊無人機</button>
+      </div>
+
+      <!-- Game Stage -->
+      <section id="game-stage" class="wafu-card rounded-3xl p-5 sm:p-7 min-h-[420px] flex flex-col justify-between">
+        <!-- Rendered dynamically -->
+      </section>
+    </main>
+
+    <!-- VIEW 2: QUESTION BANK EDITOR & JSON IMPORT -->
+    <main id="view-bank" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+        <!-- Visual Quick Editor -->
+        <section class="wafu-card rounded-3xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-extrabold text-[var(--text)]">✏️ 視覺化題庫編輯</h2>
+            <div class="flex items-center gap-2">
+              <button onclick="SoundFX.playClick(); clearAllRows()" class="px-3 py-2 rounded-xl border-2 border-[var(--border)] bg-[var(--card-alt)] hover:bg-[var(--error-bg)] text-sm font-bold active:scale-95 cursor-pointer transition">
+                🗑️ 清空
+              </button>
+              <button onclick="SoundFX.playClick(); addRow()" class="px-4 py-2 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--primary-text)] text-sm font-bold active:scale-95 cursor-pointer transition">
+                + 新增一題
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+            <div class="sm:col-span-2">
+              <label class="block text-[var(--muted)] font-bold mb-1">題庫標題</label>
+              <input id="edit-title" type="text" oninput="syncFromForm()"
+                class="w-full px-3.5 py-2 rounded-xl bg-[var(--card-alt)] border-2 border-[var(--border)] text-[var(--text)] text-base font-semibold focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+            <div>
+              <label class="block text-[var(--muted)] font-bold mb-1">資料類型</label>
+              <select id="edit-type" onchange="changeBankType(this.value)"
+                class="w-full px-3 py-2 rounded-xl bg-[var(--card-alt)] border-2 border-[var(--border)] text-[var(--text)] text-base font-semibold focus:outline-none focus:border-[var(--primary)]">
+                <option value="pairs">pairs (配對)</option>
+                <option value="quiz">quiz (選擇題)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="rows-container" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+            <!-- Rows rendered dynamically -->
+          </div>
+        </section>
+
+        <!-- Import / Export Panel (JSON & Excel/Text Quick Import) -->
+        <section class="wafu-card rounded-3xl p-5 space-y-4 flex flex-col">
+          <!-- Mode Switcher -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-[var(--border)]">
+            <div class="flex items-center gap-2">
+              <button id="imp-tab-json" onclick="switchImportTab('json')"
+                class="px-3.5 py-2 rounded-xl text-sm font-extrabold bg-[var(--primary)] text-[var(--primary-text)] cursor-pointer transition">
+                📦 JSON 匯入
+              </button>
+              <button id="imp-tab-quick" onclick="switchImportTab('quick')"
+                class="px-3.5 py-2 rounded-xl text-sm font-extrabold bg-[var(--card-alt)] text-[var(--text)] border-2 border-[var(--border)] hover:bg-[var(--card-hover)] cursor-pointer transition">
+                ⚡ Excel / 純文字匯入
+              </button>
+            </div>
+          </div>
+
+          <!-- Panel A: Standard JSON -->
+          <div id="panel-json" class="space-y-3 flex-1 flex flex-col">
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="pasteAndApplyJSON()" class="px-3.5 py-2 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--primary-text)] text-sm font-bold active:scale-95 cursor-pointer transition">
+                ⚡ 一鍵貼上並套用
+              </button>
+              <button onclick="clearJSON()" class="px-3 py-2 rounded-xl border-2 border-[var(--border)] bg-[var(--card-alt)] hover:bg-[var(--error-bg)] text-sm font-bold active:scale-95 cursor-pointer transition">
+                🗑️ 清空
+              </button>
+              <label class="px-3 py-2 rounded-xl border-2 border-[var(--border)] bg-[var(--card-alt)] hover:bg-[var(--card-hover)] text-sm font-bold cursor-pointer transition">
+                📂 讀檔
+                <input type="file" accept=".json,application/json" onchange="uploadJSONFile(event)" class="hidden" />
+              </label>
+              <button onclick="SoundFX.playClick(); copyJSON()" class="px-3 py-2 rounded-xl border-2 border-[var(--border)] bg-[var(--card-alt)] hover:bg-[var(--card-hover)] text-sm font-bold cursor-pointer">📋 複製</button>
+              <button onclick="SoundFX.playClick(); downloadJSON()" class="px-3 py-2 rounded-xl border-2 border-[var(--border)] bg-[var(--card-alt)] hover:bg-[var(--card-hover)] text-sm font-bold cursor-pointer">⬇️ 下載</button>
+            </div>
+
+            <textarea id="json-editor" spellcheck="false" onpaste="handleJsonPaste()" placeholder="請貼上 AI 產生的標準 JSON 題庫，或點上方「⚡ 一鍵貼上並套用」..."
+              class="w-full flex-1 min-h-[260px] p-4 rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--border)] text-[var(--text)] font-mono text-sm leading-relaxed focus:outline-none focus:border-[var(--primary)]"></textarea>
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <label class="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--text)] cursor-pointer select-none">
+                  <input id="auto-apply-json" type="checkbox" checked class="w-4 h-4 accent-[var(--primary)] cursor-pointer" />
+                  貼上後自動開玩
+                </label>
+                <span id="json-status" class="text-sm font-bold text-[var(--muted)]">準備就緒</span>
+              </div>
+              <button onclick="applyJSON()" class="px-5 py-2.5 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-sm sm:text-base font-bold active:scale-95 cursor-pointer transition shadow-sm">
+                套用並回到遊樂園 →
+              </button>
+            </div>
+          </div>
+
+          <!-- Panel B: Excel / Plain Text Quick Import -->
+          <div id="panel-quick" class="hidden space-y-3 flex-1 flex flex-col">
+            <div class="p-3 rounded-2xl bg-[var(--card-alt)] border border-[var(--border)] text-xs sm:text-sm text-[var(--muted)] space-y-1">
+              <div class="font-bold text-[var(--text)]">💡 直接從 Excel / 記事本複製貼上（每行一題）：</div>
+              <div>• <strong>配對題（2欄）</strong>：用 Tab、逗號 <code class="px-1 rounded bg-[var(--card)]">,</code> 或 <code class="px-1 rounded bg-[var(--card)]">|</code> 分隔，例如：<code class="px-1 rounded bg-[var(--card)]">Apple, 蘋果</code></div>
+              <div>• <strong>選擇題（5欄）</strong>：<code class="px-1 rounded bg-[var(--card)]">題目 | 正確答案 | 干擾1 | 干擾2 | 干擾3</code></div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="pasteAndApplyQuick()" class="px-3.5 py-2 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--primary-text)] text-sm font-bold active:scale-95 cursor-pointer transition">
+                ⚡ 一鍵貼上並匯入
+              </button>
+              <button onclick="clearQuick()" class="px-3 py-2 rounded-xl border-2 border-[var(--border)] bg-[var(--card-alt)] hover:bg-[var(--error-bg)] text-sm font-bold active:scale-95 cursor-pointer transition">
+                🗑️ 清空
+              </button>
+            </div>
+
+            <textarea id="quick-editor" spellcheck="false" onpaste="handleQuickPaste()"
+              placeholder="Apple, 蘋果&#10;Banana, 香蕉&#10;Cat, 貓咪&#10;&#10;或貼上 Excel 複製的兩欄資料..."
+              class="w-full flex-1 min-h-[210px] p-4 rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--border)] text-[var(--text)] text-base leading-relaxed focus:outline-none focus:border-[var(--primary)]"></textarea>
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <label class="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--text)] cursor-pointer select-none">
+                  <input id="auto-apply-quick" type="checkbox" checked class="w-4 h-4 accent-[var(--primary)] cursor-pointer" />
+                  貼上後自動開玩
+                </label>
+                <span id="quick-status" class="text-sm font-bold text-[var(--muted)]">每行一題</span>
+              </div>
+              <button onclick="applyQuickText()" class="px-5 py-2.5 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-sm sm:text-base font-bold active:scale-95 cursor-pointer transition shadow-sm">
+                轉換並開始遊戲 →
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- CLOUD BANK MODAL -->
+  <div id="cloud-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeCloudModal()">
+    <div class="wafu-card rounded-3xl w-full max-w-xl p-5 sm:p-6 space-y-4 animate-pop max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b-2 border-[var(--border)]">
+        <div>
+          <h2 class="text-xl font-extrabold text-[var(--text)]">☁️ 雲端共用題庫（Google Drive）</h2>
+          <p class="text-xs sm:text-sm text-[var(--muted)]">連接 Google Apps Script 後，即可直接瀏覽或上傳雲端題庫</p>
+        </div>
+        <button onclick="closeCloudModal()" class="w-9 h-9 rounded-xl border-2 border-[var(--border)] bg-[var(--card-alt)] hover:bg-[var(--card-hover)] font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-2">
+        <label class="block text-xs sm:text-sm font-bold text-[var(--muted)]">Google Apps Script 網頁應用程式網址</label>
+        <div class="flex gap-2">
+          <input id="cloud-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+            class="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-[var(--card-alt)] border-2 border-[var(--border)] text-[var(--text)] text-sm font-mono focus:outline-none focus:border-[var(--primary)]" />
+          <button onclick="saveCloudUrl()" class="px-4 py-2 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--primary-text)] text-sm font-bold cursor-pointer shrink-0">
+            連線
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="fetchCloudList()" class="px-3.5 py-2 rounded-xl border-2 border-[var(--border)] bg-[var(--card-alt)] hover:bg-[var(--card-hover)] text-sm font-bold cursor-pointer">
+            🔄 重新整理清單
+          </button>
+          <button onclick="uploadCurrentToCloud()" class="px-3.5 py-2 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-sm font-bold cursor-pointer">
+            ☁️ 上傳目前題庫到雲端
+          </button>
+        </div>
+        <span id="cloud-status" class="text-xs sm:text-sm font-bold text-[var(--muted)]">尚未連線</span>
+      </div>
+
+      <div id="cloud-list" class="flex-1 min-h-[180px] max-h-[300px] overflow-y-auto space-y-2 p-2 rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--border)]">
+        <div class="text-center text-sm text-[var(--muted)] py-10">請先貼上 Apps Script 網址並點「連線」</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 0. THEMES
+    // ==========================================
+    const THEMES = {
+      warm: {
+        '--bg': '#FAF5EC', '--glow1': 'rgba(230, 169, 77, 0.12)', '--glow2': 'rgba(107, 144, 128, 0.12)',
+        '--card': '#FFFDF9', '--card-alt': '#FAF5EC', '--card-hover': '#EFE6D8', '--border': '#E8DFD1',
+        '--text': '#3B332B', '--muted': '#7A6F64',
+        '--primary': '#D96B52', '--primary-hover': '#C45A42', '--primary-text': '#FFFDF9',
+        '--secondary': '#6B9080', '--secondary-hover': '#5A7D6E',
+        '--success-bg': '#EAF4EE', '--success-border': '#6B9080', '--success-text': '#2F5D46',
+        '--error-bg': '#FDECE8', '--error-border': '#D96B52', '--error-text': '#A83E28',
+        '--amber-bg': '#FDF3E1', '--amber-border': '#E6A94D', '--amber-text': '#B87314',
+        wheel: ['#D96B52', '#6B9080', '#E6A94D', '#8C7A6B', '#E29578', '#528C6E', '#D4A373', '#7D8CC4']
+      },
+      matcha: {
+        '--bg': '#F2F6F0', '--glow1': 'rgba(107, 144, 128, 0.14)', '--glow2': 'rgba(212, 163, 115, 0.12)',
+        '--card': '#FBFEF9', '--card-alt': '#F0F5ED', '--card-hover': '#E2EBDD', '--border': '#D4E0CD',
+        '--text': '#263829', '--muted': '#5C705F',
+        '--primary': '#4F7759', '--primary-hover': '#3E6147', '--primary-text': '#FBFEF9',
+        '--secondary': '#D49A3A', '--secondary-hover': '#BC852B',
+        '--success-bg': '#E3F2E6', '--success-border': '#4F7759', '--success-text': '#22472B',
+        '--error-bg': '#FCEAE6', '--error-border': '#C85A44', '--error-text': '#963A28',
+        '--amber-bg': '#FDF4DF', '--amber-border': '#D49A3A', '--amber-text': '#996A1B',
+        wheel: ['#4F7759', '#D49A3A', '#739E82', '#C86D51', '#8FB399', '#A87C4F', '#5E8C6A', '#E0B563']
+      },
+      ocean: {
+        '--bg': '#EFF6FA', '--glow1': 'rgba(59, 130, 246, 0.10)', '--glow2': 'rgba(20, 184, 166, 0.12)',
+        '--card': '#FFFFFF', '--card-alt': '#F2F8FC', '--card-hover': '#E1EFF7', '--border': '#D0E3EE',
+        '--text': '#1E3448', '--muted': '#5A7388',
+        '--primary': '#2E7DAF', '--primary-hover': '#236692', '--primary-text': '#FFFFFF',
+        '--secondary': '#2B9E8F', '--secondary-hover': '#218275',
+        '--success-bg': '#E4F5F2', '--success-border': '#2B9E8F', '--success-text': '#185E54',
+        '--error-bg': '#FDECE8', '--error-border': '#D96B52', '--error-text': '#A83E28',
+        '--amber-bg': '#FFF5DF', '--amber-border': '#E5A93B', '--amber-text': '#9C6B14',
+        wheel: ['#2E7DAF', '#2B9E8F', '#E59A46', '#5C8ED6', '#E07A5F', '#38B2AC', '#6C7FD8', '#4A90E2']
+      },
+      night: {
+        '--bg': '#191E29', '--glow1': 'rgba(234, 179, 8, 0.08)', '--glow2': 'rgba(56, 189, 248, 0.08)',
+        '--card': '#232A38', '--card-alt': '#1D2330', '--card-hover': '#2E3749', '--border': '#364156',
+        '--text': '#F1F5F9', '--muted': '#9AA8BF',
+        '--primary': '#E69F45', '--primary-hover': '#D18B32', '--primary-text': '#191E29',
+        '--secondary': '#4DA693', '--secondary-hover': '#3D8C7B',
+        '--success-bg': 'rgba(77, 166, 147, 0.20)', '--success-border': '#4DA693', '--success-text': '#8CE0CE',
+        '--error-bg': 'rgba(224, 108, 96, 0.20)', '--error-border': '#E06C60', '--error-text': '#F7A8A0',
+        '--amber-bg': 'rgba(230, 159, 69, 0.18)', '--amber-border': '#E69F45', '--amber-text': '#F5C47E',
+        wheel: ['#E69F45', '#4DA693', '#6C8CE0', '#E06C60', '#9A7CE0', '#4DB8D1', '#D97B93', '#7BB868']
+      }
+    };
+
+    let currentTheme = 'warm';
+
+    function applyTheme(name, silent = false) {
+      if (!THEMES[name]) name = 'warm';
+      currentTheme = name;
+      const t = THEMES[name];
+      const root = document.documentElement;
+      Object.entries(t).forEach(([k, v]) => {
+        if (k.startsWith('--')) root.style.setProperty(k, v);
+      });
+      const sel = document.getElementById('theme-select');
+      if (sel) sel.value = name;
+      try { localStorage.setItem('puti_theme', name); } catch (e) {}
+      if (!silent) SoundFX.playClick();
+      if (currentView === 'play' && currentGame === 'wheel') {
+        selectGame('wheel');
+      }
+    }
+
+    // ==========================================
+    // 1. WEB AUDIO SOUND ENGINE & CONFETTI
+    // ==========================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function tone(freq, duration, type = 'sine', vol = 0.15, delay = 0) {
+      if (!soundEnabled) return;
+      const ctx = getCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    const SoundFX = {
+      playClick() { tone(520, 0.07, 'triangle', 0.12); },
+      playFlip()  { tone(420, 0.08, 'sine', 0.12); tone(620, 0.08, 'sine', 0.08, 0.04); },
+      playOpen()  { tone(440, 0.1, 'triangle', 0.14); tone(587, 0.12, 'triangle', 0.14, 0.07); tone(880, 0.18, 'sine', 0.14, 0.14); },
+      playTick()  { tone(700, 0.035, 'square', 0.05); },
+      playLaser() {
+        if (!soundEnabled) return;
+        const ctx = getCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(1050, now);
+        osc.frequency.exponentialRampToValueAtTime(240, now + 0.14);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      },
+      playExplosion() {
+        if (!soundEnabled) return;
+        const ctx = getCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        // White noise burst for boom
+        const bufSize = Math.floor(ctx.sampleRate * 0.32);
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 1.8);
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(950, now);
+        filter.frequency.exponentialRampToValueAtTime(90, now + 0.30);
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(0.32, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(ctx.destination);
+        noise.start(now);
+        // Sub-bass punch + happy chime
+        tone(140, 0.22, 'sine', 0.25, 0);
+        tone(659.25, 0.14, 'triangle', 0.14, 0.08);
+        tone(987.77, 0.20, 'sine', 0.15, 0.16);
+      },
+      playDeflect() {
+        tone(340, 0.08, 'square', 0.10, 0);
+        tone(210, 0.18, 'sawtooth', 0.11, 0.07);
+        tone(145, 0.22, 'sawtooth', 0.09, 0.16);
+      },
+      playCorrect() {
+        tone(523.25, 0.12, 'triangle', 0.16, 0);
+        tone(659.25, 0.14, 'triangle', 0.16, 0.08);
+        tone(783.99, 0.22, 'sine', 0.18, 0.16);
+      },
+      playWrong() {
+        tone(240, 0.15, 'sawtooth', 0.09, 0);
+        tone(185, 0.22, 'sawtooth', 0.09, 0.11);
+      },
+      playWin() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => tone(n, 0.22, 'triangle', 0.16, i * 0.1));
+      }
+    };
+
+    function spawnLaserBeam(container, x1, y1, x2, y2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      const ang = Math.atan2(dy, dx) * (180 / Math.PI);
+
+      const beam = document.createElement('div');
+      beam.style.position = 'absolute';
+      beam.style.left = x1 + 'px';
+      beam.style.top = (y1 - 3) + 'px';
+      beam.style.width = len + 'px';
+      beam.style.height = '6px';
+      beam.style.transformOrigin = '0 50%';
+      beam.style.transform = `rotate(${ang}deg)`;
+      beam.style.borderRadius = '999px';
+      beam.style.background = 'linear-gradient(90deg, #FDE047, var(--primary), #FFFFFF)';
+      beam.style.boxShadow = '0 0 12px var(--primary), 0 0 22px #FDE047';
+      beam.style.pointerEvents = 'none';
+      container.appendChild(beam);
+
+      beam.animate([
+        { opacity: 1, height: '7px' },
+        { opacity: 0, height: '2px' }
+      ], { duration: 240, easing: 'ease-out' }).onfinish = () => beam.remove();
+    }
+
+    function spawnHitEffect(container, x, y, isSuccess) {
+      // Shockwave ring
+      const ring = document.createElement('div');
+      ring.style.position = 'absolute';
+      ring.style.left = (x - 24) + 'px';
+      ring.style.top = (y - 24) + 'px';
+      ring.style.width = '48px';
+      ring.style.height = '48px';
+      ring.style.borderRadius = '999px';
+      ring.style.border = `4px solid ${isSuccess ? '#F59E0B' : 'var(--error-border)'}`;
+      ring.style.pointerEvents = 'none';
+      container.appendChild(ring);
+      ring.animate([
+        { transform: 'scale(0.3)', opacity: 1 },
+        { transform: 'scale(2.4)', opacity: 0 }
+      ], { duration: 420, easing: 'ease-out' }).onfinish = () => ring.remove();
+
+      // Floating badge
+      const pop = document.createElement('div');
+      pop.style.position = 'absolute';
+      pop.style.left = x + 'px';
+      pop.style.top = y + 'px';
+      pop.style.transform = 'translate(-50%, -50%)';
+      pop.style.pointerEvents = 'none';
+      pop.className = isSuccess
+        ? 'text-xl font-extrabold text-[#D97706] drop-shadow whitespace-nowrap'
+        : 'text-base font-extrabold text-[var(--error-text)] drop-shadow whitespace-nowrap';
+      pop.textContent = isSuccess ? '💥 +10！' : '🛡️ 彈開！-1 ❤️';
+      container.appendChild(pop);
+      pop.animate([
+        { transform: 'translate(-50%, -50%) scale(0.8)', opacity: 1 },
+        { transform: 'translate(-50%, -140%) scale(1.15)', opacity: 0 }
+      ], { duration: 680, easing: 'ease-out' }).onfinish = () => pop.remove();
+
+      // Radial particles
+      const count = isSuccess ? 14 : 6;
+      const colors = isSuccess
+        ? ['#F59E0B', '#EF4444', '#FDE047', '#10B981']
+        : ['#EF4444', '#94A3B8'];
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('div');
+        p.style.position = 'absolute';
+        p.style.left = (x - 5) + 'px';
+        p.style.top = (y - 5) + 'px';
+        p.style.width = isSuccess ? '10px' : '7px';
+        p.style.height = isSuccess ? '10px' : '7px';
+        p.style.borderRadius = '999px';
+        p.style.backgroundColor = colors[i % colors.length];
+        p.style.pointerEvents = 'none';
+        container.appendChild(p);
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const dist = (isSuccess ? 45 : 26) + Math.random() * 45;
+        p.animate([
+          { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+          { transform: `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px) scale(0.2)`, opacity: 0 }
+        ], { duration: 420 + Math.random() * 180, easing: 'ease-out' }).onfinish = () => p.remove();
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('sound-toggle');
+      btn.textContent = soundEnabled ? '🔊 音效開' : '🔇 靜音';
+      if (soundEnabled) SoundFX.playClick();
+    }
+
+    function spawnConfetti(count = 28) {
+      const palette = THEMES[currentTheme].wheel;
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.backgroundColor = palette[i % palette.length];
+        el.style.left = (20 + Math.random() * 60) + 'vw';
+        el.style.top = (15 + Math.random() * 20) + 'vh';
+        document.body.appendChild(el);
+
+        const dx = (Math.random() - 0.5) * 320;
+        const dy = 180 + Math.random() * 260;
+        const rot = (Math.random() - 0.5) * 720;
+        el.animate([
+          { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+          { transform: `translate(${dx}px, ${dy}px) rotate(${rot}deg)`, opacity: 0 }
+        ], {
+          duration: 900 + Math.random() * 500,
+          easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)'
+        }).onfinish = () => el.remove();
+      }
+    }
+
+    // ==========================================
+    // 2. PRESETS & STATE
+    // ==========================================
+    const PRESETS = {
+      animals: {
+        title: "國小英語：動物單字",
+        type: "pairs",
+        items: [
+          { term: "Elephant", match: "大象" },
+          { term: "Giraffe", match: "長頸鹿" },
+          { term: "Penguin", match: "企鵝" },
+          { term: "Kangaroo", match: "袋鼠" },
+          { term: "Dolphin", match: "海豚" },
+          { term: "Cheetah", match: "獵豹" }
+        ]
+      },
+      science: {
+        title: "台灣地理與自然常識",
+        type: "quiz",
+        items: [
+          { question: "台灣最高的山是哪一座？", answer: "玉山", distractors: ["雪山", "阿里山", "合歡山"] },
+          { question: "植物行光合作用主要吸收什麼氣體？", answer: "二氧化碳", distractors: ["氧氣", "氮氣", "氫氣"] },
+          { question: "地球繞太陽公轉一圈大約需要多久？", answer: "365 天", distractors: ["24 小時", "30 天", "7 天"] },
+          { question: "台灣最長的河流是哪一條？", answer: "濁水溪", distractors: ["高屏溪", "淡水河", "大甲溪"] },
+          { question: "水的化學式是什麼？", answer: "H₂O", distractors: ["CO₂", "O₂", "NaCl"] },
+          { question: "太陽系中體積最大的行星是？", answer: "木星", distractors: ["土星", "火星", "金星"] }
+        ]
+      }
+    };
+
+    let bank = JSON.parse(JSON.stringify(PRESETS.animals));
+    let currentView = 'play';
+    let currentGame = 'quiz';
+    let cleanupFn = null;
+
+    function getNormalizedPairs() {
+      if (bank.type === 'pairs') {
+        return bank.items.map((it, idx) => ({
+          id: idx,
+          left: String(it.term ?? ''),
+          right: String(it.match ?? '')
+        })).filter(x => x.left && x.right);
+      } else {
+        return bank.items.map((it, idx) => ({
+          id: idx,
+          left: String(it.question ?? ''),
+          right: String(it.answer ?? '')
+        })).filter(x => x.left && x.right);
+      }
+    }
+
+    function getNormalizedQuiz() {
+      if (bank.type === 'quiz') {
+        return bank.items.map((it, idx) => {
+          const dist = Array.isArray(it.distractors) ? it.distractors : [];
+          const opts = shuffle([it.answer, ...dist.slice(0, 3)]);
+          return {
+            id: idx,
+            question: String(it.question ?? ''),
+            answer: String(it.answer ?? ''),
+            options: opts
+          };
+        }).filter(x => x.question && x.answer);
+      } else {
+        const allMatches = bank.items.map(x => String(x.match ?? '')).filter(Boolean);
+        return bank.items.map((it, idx) => {
+          const others = shuffle(allMatches.filter(m => m !== it.match)).slice(0, 3);
+          const opts = shuffle([it.match, ...others]);
+          return {
+            id: idx,
+            question: `「${it.term}」的意思是？`,
+            answer: String(it.match ?? ''),
+            options: opts
+          };
+        }).filter(x => x.question && x.answer);
+      }
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    // ==========================================
+    // 3. NAVIGATION & BANK SYNC
+    // ==========================================
+    function switchView(view) {
+      SoundFX.playClick();
+      currentView = view;
+      document.getElementById('view-play').classList.toggle('hidden', view !== 'play');
+      document.getElementById('view-bank').classList.toggle('hidden', view !== 'bank');
+
+      const tabPlay = document.getElementById('tab-play');
+      const tabBank = document.getElementById('tab-bank');
+      if (view === 'play') {
+        tabPlay.className = "px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition active:scale-95 cursor-pointer bg-[var(--primary)] text-[var(--primary-text)] shadow-sm";
+        tabBank.className = "px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition active:scale-95 cursor-pointer bg-[var(--card)] text-[var(--text)] border-2 border-[var(--border)] hover:bg-[var(--card-hover)]";
+        selectGame(currentGame);
+      } else {
+        if (cleanupFn) { cleanupFn(); cleanupFn = null; }
+        tabBank.className = "px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition active:scale-95 cursor-pointer bg-[var(--primary)] text-[var(--primary-text)] shadow-sm";
+        tabPlay.className = "px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition active:scale-95 cursor-pointer bg-[var(--card)] text-[var(--text)] border-2 border-[var(--border)] hover:bg-[var(--card-hover)]";
+        renderBankEditor();
+      }
+    }
+
+    let activeBankKey = 'preset:animals';
+
+    function getSavedBanks() {
+      try {
+        const raw = localStorage.getItem('puti_saved_banks');
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) { return []; }
+    }
+
+    function setSavedBanks(list) {
+      try { localStorage.setItem('puti_saved_banks', JSON.stringify(list)); } catch (e) {}
+    }
+
+    function refreshLibraryDropdown() {
+      const sel = document.getElementById('bank-library-select');
+      const delBtn = document.getElementById('delete-bank-btn');
+      if (!sel) return;
+
+      const saved = getSavedBanks();
+      let html = `<optgroup label="內建範例">
+        <option value="preset:animals">🐾 動物單字 (${PRESETS.animals.items.length}題)</option>
+        <option value="preset:science">🌏 常識測驗 (${PRESETS.science.items.length}題)</option>
+      </optgroup>`;
+
+      if (saved.length > 0) {
+        html += `<optgroup label="📚 我的記憶書櫃">`;
+        saved.forEach((b, idx) => {
+          html += `<option value="saved:${idx}">📖 ${escapeHTML(b.title || '未命名')} (${b.items.length}題)</option>`;
+        });
+        html += `</optgroup>`;
+      }
+      sel.innerHTML = html;
+      sel.value = activeBankKey;
+      if (delBtn) delBtn.classList.toggle('hidden', !activeBankKey.startsWith('saved:'));
+    }
+
+    function saveBankToLibrary(bankObj, silent = false) {
+      const list = getSavedBanks();
+      const title = (bankObj.title || '未命名題庫').trim();
+      const copy = JSON.parse(JSON.stringify(bankObj));
+      copy.title = title;
+
+      const existingIdx = list.findIndex(b => b.title === title);
+      let targetIdx;
+      if (existingIdx !== -1) {
+        list[existingIdx] = copy;
+        targetIdx = existingIdx;
+      } else {
+        list.unshift(copy);
+        if (list.length > 20) list.pop(); // keep up to 20 saved sets
+        targetIdx = 0;
+      }
+      setSavedBanks(list);
+      activeBankKey = `saved:${targetIdx}`;
+      try { localStorage.setItem('puti_last_bank', JSON.stringify(copy)); } catch (e) {}
+      refreshLibraryDropdown();
+
+      if (!silent) {
+        SoundFX.playCorrect();
+        const btn = document.getElementById('save-bank-btn');
+        if (btn) {
+          const orig = btn.textContent;
+          btn.textContent = '✅ 已記憶！';
+          setTimeout(() => { btn.textContent = orig; }, 1200);
+        }
+      }
+    }
+
+    function saveCurrentToLibrary() {
+      saveBankToLibrary(bank, false);
+    }
+
+    function deleteCurrentFromLibrary() {
+      if (!activeBankKey.startsWith('saved:')) return;
+      const idx = Number(activeBankKey.split(':')[1]);
+      const list = getSavedBanks();
+      list.splice(idx, 1);
+      setSavedBanks(list);
+      SoundFX.playClick();
+      loadPreset('animals');
+    }
+
+    function selectFromLibrary(val) {
+      SoundFX.playClick();
+      if (val.startsWith('preset:')) {
+        loadPreset(val.split(':')[1]);
+      } else if (val.startsWith('saved:')) {
+        const idx = Number(val.split(':')[1]);
+        const list = getSavedBanks();
+        if (list[idx]) {
+          activeBankKey = val;
+          bank = JSON.parse(JSON.stringify(list[idx]));
+          try { localStorage.setItem('puti_last_bank', JSON.stringify(bank)); } catch (e) {}
+          updateBanner();
+          if (currentView === 'play') selectGame(currentGame);
+          else renderBankEditor();
+        }
+      }
+    }
+
+    function updateBanner() {
+      document.getElementById('banner-title').textContent = bank.title || '未命名題庫';
+      document.getElementById('banner-type').textContent = (bank.type || 'pairs').toUpperCase();
+      document.getElementById('banner-count').textContent = `(${bank.items.length} 題)`;
+      refreshLibraryDropdown();
+    }
+
+    function loadPreset(key) {
+      activeBankKey = `preset:${key}`;
+      bank = JSON.parse(JSON.stringify(PRESETS[key]));
+      updateBanner();
+      if (currentView === 'play') selectGame(currentGame);
+      else renderBankEditor();
+    }
+
+    // ==========================================
+    // 3.5 CLOUD QUESTION BANK (Google Apps Script)
+    // ==========================================
+    // 若要部署到 GitHub Pages 給全校自動連線，可把 Apps Script 網址貼在下方引號內：
+    const DEFAULT_CLOUD_API = "";
+
+    function getCloudUrl() {
+      try {
+        return localStorage.getItem('puti_cloud_api') || DEFAULT_CLOUD_API;
+      } catch (e) { return DEFAULT_CLOUD_API; }
+    }
+
+    function openCloudModal() {
+      SoundFX.playClick();
+      const modal = document.getElementById('cloud-modal');
+      const input = document.getElementById('cloud-api-url');
+      input.value = getCloudUrl();
+      modal.classList.remove('hidden');
+      if (input.value) fetchCloudList();
+    }
+
+    function closeCloudModal() {
+      SoundFX.playClick();
+      document.getElementById('cloud-modal').classList.add('hidden');
+    }
+
+    function saveCloudUrl() {
+      const url = document.getElementById('cloud-api-url').value.trim();
+      if (!url) return;
+      try { localStorage.setItem('puti_cloud_api', url); } catch (e) {}
+      SoundFX.playClick();
+      fetchCloudList();
+    }
+
+    async function fetchCloudList() {
+      const url = document.getElementById('cloud-api-url').value.trim() || getCloudUrl();
+      const status = document.getElementById('cloud-status');
+      const listEl = document.getElementById('cloud-list');
+      if (!url) {
+        status.textContent = '⚠️ 請先輸入 Apps Script 網址';
+        return;
+      }
+      status.textContent = '⏳ 讀取雲端清單中...';
+      listEl.innerHTML = `<div class="text-center text-sm text-[var(--muted)] py-10">載入中...</div>`;
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        const files = data.files || [];
+        if (files.length === 0) {
+          status.textContent = '📂 雲端資料夾目前沒有 .json 題庫';
+          listEl.innerHTML = `<div class="text-center text-sm text-[var(--muted)] py-10">目前沒有檔案，可以點上方「☁️ 上傳目前題庫到雲端」新增！</div>`;
+          return;
+        }
+        status.textContent = `✅ 找到 ${files.length} 份雲端題庫`;
+        listEl.innerHTML = '';
+        files.forEach(f => {
+          const row = document.createElement('div');
+          row.className = "flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition";
+          row.innerHTML = `
+            <div class="min-w-0">
+              <div class="text-sm sm:text-base font-extrabold text-[var(--text)] truncate">📄 ${escapeHTML(f.name.replace(/\.json$/i, ''))}</div>
+              <div class="text-xs text-[var(--muted)]">更新時間：${escapeHTML(f.updated || '')}</div>
+            </div>
+            <button class="px-4 py-2 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-xs sm:text-sm font-bold cursor-pointer shrink-0 active:scale-95 transition">
+              載入遊玩 →
+            </button>
+          `;
+          row.querySelector('button').onclick = () => loadCloudFile(url, f.id);
+          listEl.appendChild(row);
+        });
+      } catch (e) {
+        status.textContent = '❌ 連線失敗，請確認網址與權限設為「任何人」';
+        listEl.innerHTML = `<div class="text-center text-sm text-[var(--error-text)] py-8">無法讀取雲端資料：${escapeHTML(e.message)}</div>`;
+      }
+    }
+
+    async function loadCloudFile(baseUrl, fileId) {
+      const status = document.getElementById('cloud-status');
+      status.textContent = '⏳ 下載題庫中...';
+      try {
+        const sep = baseUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${baseUrl}${sep}id=${encodeURIComponent(fileId)}`);
+        const parsed = await res.json();
+        if (!parsed || !Array.isArray(parsed.items)) throw new Error('題庫格式不正確');
+        bank = parsed;
+        saveBankToLibrary(bank, true);
+        SoundFX.playCorrect();
+        updateBanner();
+        closeCloudModal();
+        switchView('play');
+      } catch (e) {
+        SoundFX.playWrong();
+        status.textContent = '❌ 載入失敗：' + e.message;
+      }
+    }
+
+    async function uploadCurrentToCloud() {
+      const url = document.getElementById('cloud-api-url').value.trim() || getCloudUrl();
+      const status = document.getElementById('cloud-status');
+      if (!url) {
+        status.textContent = '⚠️ 請先輸入 Apps Script 網址';
+        return;
+      }
+      status.textContent = '⏳ 上傳到雲端中...';
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          body: JSON.stringify({
+            fileName: (bank.title || '未命名題庫') + '.json',
+            content: bank
+          })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          SoundFX.playCorrect();
+          status.textContent = '✅ 已成功上傳到雲端資料夾！';
+          fetchCloudList();
+        } else {
+          throw new Error(data.error || '上傳失敗');
+        }
+      } catch (e) {
+        SoundFX.playWrong();
+        status.textContent = '❌ 上傳失敗：' + e.message;
+      }
+    }
+
+    function selectGame(mode) {
+      if (cleanupFn) { cleanupFn(); cleanupFn = null; }
+      currentGame = mode;
+
+      document.querySelectorAll('.game-tab').forEach(btn => {
+        const active = btn.dataset.mode === mode;
+        btn.className = active
+          ? "game-tab px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-text)] shadow-sm transition active:scale-95 cursor-pointer"
+          : "game-tab px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 border-[var(--border)] bg-[var(--card)] text-[var(--text)] hover:bg-[var(--card-hover)] transition active:scale-95 cursor-pointer";
+      });
+
+      const stage = document.getElementById('game-stage');
+      if (bank.items.length < 2) {
+        stage.innerHTML = `<div class="m-auto text-center text-lg font-bold text-[var(--muted)]">題庫至少需要 2 題才能遊玩喔！請到「題庫管理」新增題目。</div>`;
+        return;
+      }
+
+      if (mode === 'quiz') renderQuizGame(stage);
+      else if (mode === 'match') renderMatchGame(stage);
+      else if (mode === 'memory') renderMemoryGame(stage);
+      else if (mode === 'wheel') renderWheelGame(stage);
+      else if (mode === 'box') renderBoxGame(stage);
+      else if (mode === 'mole') renderMoleGame(stage);
+      else if (mode === 'turret') renderTurretGame(stage);
+      else if (mode === 'drone') renderDroneGame(stage);
+    }
+
+    // ==========================================
+    // 4. BANK EDITOR & JSON
+    // ==========================================
+    function renderBankEditor() {
+      document.getElementById('edit-title').value = bank.title || '';
+      document.getElementById('edit-type').value = bank.type || 'pairs';
+      document.getElementById('json-editor').value = JSON.stringify(bank, null, 2);
+      document.getElementById('json-status').textContent = '準備就緒';
+
+      const container = document.getElementById('rows-container');
+      container.innerHTML = '';
+
+      bank.items.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = "p-3 rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--border)] space-y-2 text-sm";
+        if (bank.type === 'pairs') {
+          div.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="text-[var(--muted)] w-6 text-center font-bold">${idx + 1}</span>
+              <input type="text" placeholder="詞彙 A" value="${escapeHTML(item.term || '')}"
+                oninput="updateItem(${idx}, 'term', this.value)"
+                class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-[var(--text)] text-base font-medium" />
+              <span class="text-[var(--muted)] font-bold">↔</span>
+              <input type="text" placeholder="解釋 B" value="${escapeHTML(item.match || '')}"
+                oninput="updateItem(${idx}, 'match', this.value)"
+                class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-[var(--text)] text-base font-medium" />
+              <button onclick="SoundFX.playClick(); removeRow(${idx})" class="px-2.5 py-1.5 text-[var(--primary)] font-bold hover:opacity-70 cursor-pointer text-base" title="刪除">✕</button>
+            </div>
+          `;
+        } else {
+          const distStr = (item.distractors || []).join(', ');
+          div.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="text-[var(--muted)] w-6 text-center font-bold">${idx + 1}</span>
+              <input type="text" placeholder="題目" value="${escapeHTML(item.question || '')}"
+                oninput="updateItem(${idx}, 'question', this.value)"
+                class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-[var(--text)] text-base font-medium" />
+              <button onclick="SoundFX.playClick(); removeRow(${idx})" class="px-2.5 py-1.5 text-[var(--primary)] font-bold hover:opacity-70 cursor-pointer text-base" title="刪除">✕</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pl-8">
+              <input type="text" placeholder="正確答案" value="${escapeHTML(item.answer || '')}"
+                oninput="updateItem(${idx}, 'answer', this.value)"
+                class="px-3 py-2 rounded-xl bg-[var(--success-bg)] border border-[var(--success-border)] text-[var(--success-text)] text-base font-medium" />
+              <input type="text" placeholder="干擾選項 (逗號分隔)" value="${escapeHTML(distStr)}"
+                oninput="updateItem(${idx}, 'distractors', this.value)"
+                class="px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-[var(--text)] text-base font-medium" />
+            </div>
+          `;
+        }
+        container.appendChild(div);
+      });
+    }
+
+    function updateItem(idx, field, val) {
+      if (field === 'distractors') {
+        bank.items[idx].distractors = val.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+      } else {
+        bank.items[idx][field] = val;
+      }
+      document.getElementById('json-editor').value = JSON.stringify(bank, null, 2);
+      updateBanner();
+    }
+
+    function syncFromForm() {
+      bank.title = document.getElementById('edit-title').value;
+      document.getElementById('json-editor').value = JSON.stringify(bank, null, 2);
+      updateBanner();
+    }
+
+    function changeBankType(newType) {
+      if (newType === bank.type) return;
+      if (newType === 'quiz') {
+        bank.items = bank.items.map(it => ({
+          question: it.term || it.question || '',
+          answer: it.match || it.answer || '',
+          distractors: it.distractors || ['選項 A', '選項 B', '選項 C']
+        }));
+      } else {
+        bank.items = bank.items.map(it => ({
+          term: it.question || it.term || '',
+          match: it.answer || it.match || ''
+        }));
+      }
+      bank.type = newType;
+      updateBanner();
+      renderBankEditor();
+    }
+
+    function addRow() {
+      if (bank.type === 'pairs') bank.items.push({ term: '新詞彙', match: '新解釋' });
+      else bank.items.push({ question: '新題目？', answer: '正確答案', distractors: ['干擾1', '干擾2', '干擾3'] });
+      updateBanner();
+      renderBankEditor();
+    }
+
+    function removeRow(idx) {
+      bank.items.splice(idx, 1);
+      updateBanner();
+      renderBankEditor();
+    }
+
+    function clearAllRows() {
+      bank.items = [];
+      updateBanner();
+      renderBankEditor();
+    }
+
+    function switchImportTab(tab) {
+      SoundFX.playClick();
+      const isJson = tab === 'json';
+      document.getElementById('panel-json').classList.toggle('hidden', !isJson);
+      document.getElementById('panel-quick').classList.toggle('hidden', isJson);
+
+      document.getElementById('imp-tab-json').className = isJson
+        ? "px-3.5 py-2 rounded-xl text-sm font-extrabold bg-[var(--primary)] text-[var(--primary-text)] cursor-pointer transition"
+        : "px-3.5 py-2 rounded-xl text-sm font-extrabold bg-[var(--card-alt)] text-[var(--text)] border-2 border-[var(--border)] hover:bg-[var(--card-hover)] cursor-pointer transition";
+      document.getElementById('imp-tab-quick').className = !isJson
+        ? "px-3.5 py-2 rounded-xl text-sm font-extrabold bg-[var(--primary)] text-[var(--primary-text)] cursor-pointer transition"
+        : "px-3.5 py-2 rounded-xl text-sm font-extrabold bg-[var(--card-alt)] text-[var(--text)] border-2 border-[var(--border)] hover:bg-[var(--card-hover)] cursor-pointer transition";
+    }
+
+    function clearJSON() {
+      SoundFX.playClick();
+      const el = document.getElementById('json-editor');
+      el.value = '';
+      el.focus();
+      const status = document.getElementById('json-status');
+      status.textContent = '已清空，請貼上新的 JSON 題庫';
+      status.className = 'text-sm font-bold text-[var(--muted)]';
+    }
+
+    function handleJsonPaste() {
+      if (document.getElementById('auto-apply-json')?.checked) {
+        setTimeout(() => applyJSON(), 50);
+      }
+    }
+
+    async function pasteAndApplyJSON() {
+      const status = document.getElementById('json-status');
+      const el = document.getElementById('json-editor');
+      try {
+        const text = await navigator.clipboard.readText();
+        if (!text.trim()) throw new Error('剪貼簿是空的');
+        el.value = text;
+        applyJSON();
+      } catch (e) {
+        SoundFX.playClick();
+        el.value = '';
+        el.focus();
+        status.textContent = '✨ 已清空並對焦！現在按 Ctrl+V（或右鍵貼上）就會自動開玩！';
+        status.className = 'text-sm font-bold text-[var(--primary)]';
+      }
+    }
+
+    function uploadJSONFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('json-editor').value = e.target.result || '';
+        applyJSON();
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function applyJSON() {
+      const raw = document.getElementById('json-editor').value;
+      const status = document.getElementById('json-status');
+      try {
+        const cleaned = raw.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/, '').trim();
+        const parsed = JSON.parse(cleaned);
+        if (!parsed || !Array.isArray(parsed.items)) throw new Error('缺少 items 陣列');
+        if (parsed.type !== 'pairs' && parsed.type !== 'quiz') {
+          parsed.type = parsed.items[0]?.question ? 'quiz' : 'pairs';
+        }
+        bank = parsed;
+        saveBankToLibrary(bank, true);
+        SoundFX.playCorrect();
+        updateBanner();
+        renderBankEditor();
+        status.textContent = '✅ 匯入成功！';
+        status.className = 'text-sm font-bold text-[var(--success-text)]';
+        switchView('play');
+      } catch (e) {
+        SoundFX.playWrong();
+        status.textContent = '❌ 格式錯誤：' + e.message;
+        status.className = 'text-sm font-bold text-[var(--error-text)]';
+      }
+    }
+
+    function clearQuick() {
+      SoundFX.playClick();
+      const el = document.getElementById('quick-editor');
+      el.value = '';
+      el.focus();
+      const status = document.getElementById('quick-status');
+      status.textContent = '已清空，請貼上文字或 Excel 兩欄資料';
+      status.className = 'text-sm font-bold text-[var(--muted)]';
+    }
+
+    function handleQuickPaste() {
+      if (document.getElementById('auto-apply-quick')?.checked) {
+        setTimeout(() => applyQuickText(), 50);
+      }
+    }
+
+    async function pasteAndApplyQuick() {
+      const status = document.getElementById('quick-status');
+      const el = document.getElementById('quick-editor');
+      try {
+        const text = await navigator.clipboard.readText();
+        if (!text.trim()) throw new Error('剪貼簿是空的');
+        el.value = text;
+        applyQuickText();
+      } catch (e) {
+        SoundFX.playClick();
+        el.value = '';
+        el.focus();
+        status.textContent = '✨ 已清空並對焦！現在按 Ctrl+V（或右鍵貼上）就會自動開玩！';
+        status.className = 'text-sm font-bold text-[var(--primary)]';
+      }
+    }
+
+    function applyQuickText() {
+      const raw = document.getElementById('quick-editor').value;
+      const status = document.getElementById('quick-status');
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) {
+        SoundFX.playWrong();
+        status.textContent = '❌ 請至少輸入 2 行題目';
+        status.className = 'text-sm font-bold text-[var(--error-text)]';
+        return;
+      }
+
+      const parsedRows = lines.map(line => {
+        if (line.includes('\t')) return line.split('\t').map(s => s.trim());
+        if (line.includes('|')) return line.split('|').map(s => s.trim());
+        if (line.includes('｜')) return line.split('｜').map(s => s.trim());
+        if (line.includes(',')) return line.split(',').map(s => s.trim());
+        if (line.includes('，')) return line.split('，').map(s => s.trim());
+        if (line.includes(':')) return line.split(':').map(s => s.trim());
+        if (line.includes('：')) return line.split('：').map(s => s.trim());
+        return [line];
+      }).filter(cols => cols.length >= 2 && cols[0] && cols[1]);
+
+      if (parsedRows.length < 2) {
+        SoundFX.playWrong();
+        status.textContent = '❌ 格式無法辨識，請確認每行有分隔符號（Tab / , / |）';
+        status.className = 'text-sm font-bold text-[var(--error-text)]';
+        return;
+      }
+
+      const isQuiz = parsedRows[0].length >= 3;
+      const newTitle = document.getElementById('edit-title').value.trim() || '快速匯入題庫';
+      if (isQuiz) {
+        bank = {
+          title: newTitle,
+          type: 'quiz',
+          items: parsedRows.map(cols => ({
+            question: cols[0],
+            answer: cols[1],
+            distractors: cols.slice(2, 5).length ? cols.slice(2, 5) : ['選項 B', '選項 C', '選項 D']
+          }))
+        };
+      } else {
+        bank = {
+          title: newTitle,
+          type: 'pairs',
+          items: parsedRows.map(cols => ({ term: cols[0], match: cols[1] }))
+        };
+      }
+
+      saveBankToLibrary(bank, true);
+      SoundFX.playCorrect();
+      updateBanner();
+      renderBankEditor();
+      status.textContent = `✅ 成功轉換 ${bank.items.length} 題！`;
+      status.className = 'text-sm font-bold text-[var(--success-text)]';
+      switchView('play');
+    }
+
+    function copyJSON() {
+      navigator.clipboard.writeText(document.getElementById('json-editor').value);
+      const status = document.getElementById('json-status');
+      status.textContent = '📋 已複製到剪貼簿';
+      status.className = 'text-sm font-bold text-[var(--success-text)]';
+    }
+
+    function downloadJSON() {
+      const blob = new Blob([JSON.stringify(bank, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = (bank.title || 'puti-ai-題庫') + '.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ==========================================
+    // GAME 1: QUIZ
+    // ==========================================
+    function renderQuizGame(stage) {
+      const questions = shuffle(getNormalizedQuiz());
+      let idx = 0, score = 0, locked = false;
+
+      function draw() {
+        if (idx >= questions.length) {
+          SoundFX.playWin();
+          spawnConfetti(32);
+          stage.innerHTML = `
+            <div class="m-auto text-center space-y-5 animate-pop py-6">
+              <div class="text-6xl">🏆</div>
+              <h3 class="text-2xl sm:text-3xl font-extrabold">太棒了，測驗完成！</h3>
+              <p class="text-lg text-[var(--muted)]">總得分：<span class="font-extrabold text-[var(--primary)] text-2xl">${score} / ${questions.length}</span></p>
+              <button onclick="SoundFX.playClick(); selectGame('quiz')" class="px-7 py-3.5 rounded-2xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-base font-bold active:scale-95 cursor-pointer shadow-sm">再玩一次</button>
+            </div>`;
+          return;
+        }
+        const q = questions[idx];
+        const pct = Math.round((idx / questions.length) * 100);
+        stage.innerHTML = `
+          <div class="space-y-6 animate-pop">
+            <div class="flex items-center justify-between text-base font-bold text-[var(--muted)]">
+              <span>第 ${idx + 1} / ${questions.length} 題</span>
+              <span>得分：<strong class="text-[var(--primary)] text-xl">${score}</strong></span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-[var(--card-hover)] overflow-hidden">
+              <div class="h-full bg-[var(--secondary)] transition-all duration-300 rounded-full" style="width:${pct}%"></div>
+            </div>
+            <div class="py-5 px-4 rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--border)] text-center">
+              <h2 class="text-2xl sm:text-3xl font-extrabold leading-snug text-[var(--text)]">${escapeHTML(q.question)}</h2>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5" id="quiz-opts"></div>
+          </div>`;
+
+        const optsEl = stage.querySelector('#quiz-opts');
+        q.options.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.className = "p-5 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] hover:bg-[var(--card-alt)] text-[var(--text)] text-lg sm:text-xl font-bold text-left transition active:scale-95 cursor-pointer";
+          btn.textContent = opt;
+          btn.onclick = () => {
+            if (locked) return;
+            locked = true;
+            const correct = opt === q.answer;
+            if (correct) {
+              score++;
+              SoundFX.playCorrect();
+              btn.className = "p-5 rounded-2xl border-2 border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success-text)] text-lg sm:text-xl font-bold text-left animate-pop";
+            } else {
+              SoundFX.playWrong();
+              btn.className = "p-5 rounded-2xl border-2 border-[var(--error-border)] bg-[var(--error-bg)] text-[var(--error-text)] text-lg sm:text-xl font-bold text-left animate-shake";
+              Array.from(optsEl.children).forEach(b => {
+                if (b.textContent === q.answer) {
+                  b.className = "p-5 rounded-2xl border-2 border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success-text)] text-lg sm:text-xl font-bold text-left";
+                }
+              });
+            }
+            setTimeout(() => { idx++; locked = false; draw(); }, 900);
+          };
+          optsEl.appendChild(btn);
+        });
+      }
+      draw();
+    }
+
+    // ==========================================
+    // GAME 2: MATCH UP (兩側皆可先選)
+    // ==========================================
+    function renderMatchGame(stage) {
+      const pairs = getNormalizedPairs().slice(0, 8);
+      const leftList = shuffle(pairs.map(p => ({ id: p.id, text: p.left })));
+      const rightList = shuffle(pairs.map(p => ({ id: p.id, text: p.right })));
+      let selLeft = null;
+      let selRight = null;
+      let locked = false;
+      const matched = new Set();
+      let errors = 0;
+
+      function checkPair(lBtns, rBtns) {
+        if (selLeft === null || selRight === null) return;
+        locked = true;
+        if (selLeft === selRight) {
+          SoundFX.playCorrect();
+          matched.add(selLeft);
+          selLeft = null;
+          selRight = null;
+          locked = false;
+          draw();
+        } else {
+          SoundFX.playWrong();
+          errors++;
+          const badL = lBtns.find(b => Number(b.dataset.id) === selLeft);
+          const badR = rBtns.find(b => Number(b.dataset.id) === selRight);
+          if (badL) {
+            badL.className = "w-full p-4 rounded-2xl border-2 border-[var(--error-border)] bg-[var(--error-bg)] text-[var(--error-text)] text-base sm:text-lg font-bold text-left animate-shake";
+          }
+          if (badR) {
+            badR.className = "w-full p-4 rounded-2xl border-2 border-[var(--error-border)] bg-[var(--error-bg)] text-[var(--error-text)] text-base sm:text-lg font-bold text-left animate-shake";
+          }
+          setTimeout(() => {
+            selLeft = null;
+            selRight = null;
+            locked = false;
+            draw();
+          }, 420);
+        }
+      }
+
+      function draw() {
+        if (matched.size === pairs.length) {
+          SoundFX.playWin();
+          spawnConfetti(32);
+          stage.innerHTML = `
+            <div class="m-auto text-center space-y-5 animate-pop py-6">
+              <div class="text-6xl">🎉</div>
+              <h3 class="text-2xl sm:text-3xl font-extrabold">全部配對完成！</h3>
+              <p class="text-lg text-[var(--muted)]">失誤次數：<strong class="text-[var(--primary)]">${errors}</strong> 次</p>
+              <button onclick="SoundFX.playClick(); selectGame('match')" class="px-7 py-3.5 rounded-2xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-base font-bold active:scale-95 cursor-pointer shadow-sm">再玩一次</button>
+            </div>`;
+          return;
+        }
+        stage.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-bold text-[var(--muted)]">
+              <span>💡 左排或右排都可以先點選配對喔！</span>
+              <span>進度：<strong class="text-[var(--secondary)]">${matched.size} / ${pairs.length}</strong></span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 sm:gap-6">
+              <div class="space-y-3" id="match-left"></div>
+              <div class="space-y-3" id="match-right"></div>
+            </div>
+          </div>`;
+
+        const lEl = stage.querySelector('#match-left');
+        const rEl = stage.querySelector('#match-right');
+        const lBtns = [];
+        const rBtns = [];
+
+        leftList.forEach(item => {
+          const isMatched = matched.has(item.id);
+          const isSel = selLeft === item.id;
+          const btn = document.createElement('button');
+          btn.dataset.id = item.id;
+          btn.disabled = isMatched;
+          btn.textContent = item.text;
+          btn.className = isMatched
+            ? "w-full p-4 rounded-2xl border-2 border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success-text)] text-base sm:text-lg font-bold opacity-65 line-through text-left"
+            : isSel
+              ? "w-full p-4 rounded-2xl border-2 border-[var(--error-border)] bg-[var(--error-bg)] text-[var(--text)] text-base sm:text-lg font-extrabold text-left cursor-pointer scale-[1.02] shadow-sm transition"
+              : "w-full p-4 rounded-2xl border-2 border-[var(--border)] bg-[var(--card-alt)] hover:border-[var(--primary)] text-[var(--text)] text-base sm:text-lg font-bold text-left cursor-pointer active:scale-95 transition";
+          btn.onclick = () => {
+            if (locked || isMatched) return;
+            SoundFX.playClick();
+            selLeft = (selLeft === item.id) ? null : item.id;
+            if (selLeft !== null && selRight !== null) checkPair(lBtns, rBtns);
+            else draw();
+          };
+          lBtns.push(btn);
+          lEl.appendChild(btn);
+        });
+
+        rightList.forEach(item => {
+          const isMatched = matched.has(item.id);
+          const isSel = selRight === item.id;
+          const btn = document.createElement('button');
+          btn.dataset.id = item.id;
+          btn.disabled = isMatched;
+          btn.textContent = item.text;
+          btn.className = isMatched
+            ? "w-full p-4 rounded-2xl border-2 border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success-text)] text-base sm:text-lg font-bold opacity-65 line-through text-left"
+            : isSel
+              ? "w-full p-4 rounded-2xl border-2 border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--text)] text-base sm:text-lg font-extrabold text-left cursor-pointer scale-[1.02] shadow-sm transition"
+              : "w-full p-4 rounded-2xl border-2 border-[var(--border)] bg-[var(--card-alt)] hover:border-[var(--secondary)] text-[var(--text)] text-base sm:text-lg font-bold text-left cursor-pointer active:scale-95 transition";
+          btn.onclick = () => {
+            if (locked || isMatched) return;
+            SoundFX.playClick();
+            selRight = (selRight === item.id) ? null : item.id;
+            if (selLeft !== null && selRight !== null) checkPair(lBtns, rBtns);
+            else draw();
+          };
+          rBtns.push(btn);
+          rEl.appendChild(btn);
+        });
+      }
+      draw();
+    }
+
+    // ==========================================
+    // GAME 3: MATCHING PAIRS (MEMORY)
+    // ==========================================
+    function renderMemoryGame(stage) {
+      const pairs = getNormalizedPairs().slice(0, 6);
+      const cards = shuffle([
+        ...pairs.map(p => ({ uid: 'L' + p.id, pairId: p.id, text: p.left })),
+        ...pairs.map(p => ({ uid: 'R' + p.id, pairId: p.id, text: p.right }))
+      ]);
+      let flipped = [];
+      const solved = new Set();
+      let moves = 0, locked = false;
+
+      function draw() {
+        if (solved.size === pairs.length) {
+          SoundFX.playWin();
+          spawnConfetti(30);
+          stage.innerHTML = `
+            <div class="m-auto text-center space-y-5 animate-pop py-6">
+              <div class="text-6xl">🧠</div>
+              <h3 class="text-2xl sm:text-3xl font-extrabold">記憶配對成功！</h3>
+              <p class="text-lg text-[var(--muted)]">總共翻牌：<strong class="text-[var(--primary)]">${moves}</strong> 步</p>
+              <button onclick="SoundFX.playClick(); selectGame('memory')" class="px-7 py-3.5 rounded-2xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-base font-bold active:scale-95 cursor-pointer shadow-sm">再玩一次</button>
+            </div>`;
+          return;
+        }
+        stage.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-bold text-[var(--muted)]">
+              <span>翻開兩張對應的卡片即可消除</span>
+              <span>步數：${moves} ｜ 已完成：<strong class="text-[var(--secondary)]">${solved.size}/${pairs.length}</strong></span>
+            </div>
+            <div class="grid grid-cols-3 sm:grid-cols-4 gap-3" id="mem-grid"></div>
+          </div>`;
+
+        const grid = stage.querySelector('#mem-grid');
+        cards.forEach((c, i) => {
+          const isOpen = flipped.includes(i) || solved.has(c.pairId);
+          const btn = document.createElement('button');
+          btn.className = solved.has(c.pairId)
+            ? "h-24 sm:h-28 p-2.5 rounded-2xl border-2 border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success-text)] text-base sm:text-lg font-bold flex items-center justify-center text-center"
+            : isOpen
+              ? "h-24 sm:h-28 p-2.5 rounded-2xl border-2 border-[var(--primary)] bg-[var(--card)] text-[var(--text)] text-base sm:text-lg font-extrabold flex items-center justify-center text-center animate-pop"
+              : "h-24 sm:h-28 p-2.5 rounded-2xl border-2 border-[var(--amber-border)] bg-[var(--amber-bg)] hover:opacity-90 text-[var(--amber-text)] text-2xl font-extrabold flex items-center justify-center cursor-pointer active:scale-95 transition";
+          btn.textContent = isOpen ? c.text : '🌸';
+          btn.onclick = () => {
+            if (locked || isOpen) return;
+            SoundFX.playFlip();
+            flipped.push(i);
+            draw();
+            if (flipped.length === 2) {
+              moves++;
+              locked = true;
+              const [i1, i2] = flipped;
+              if (cards[i1].pairId === cards[i2].pairId) {
+                SoundFX.playCorrect();
+                solved.add(cards[i1].pairId);
+                flipped = [];
+                locked = false;
+                setTimeout(draw, 320);
+              } else {
+                setTimeout(() => {
+                  SoundFX.playWrong();
+                  flipped = [];
+                  locked = false;
+                  draw();
+                }, 800);
+              }
+            }
+          };
+          grid.appendChild(btn);
+        });
+      }
+      draw();
+    }
+
+    // ==========================================
+    // GAME 4: SPIN THE WHEEL
+    // ==========================================
+    function renderWheelGame(stage) {
+      let items = getNormalizedPairs();
+      let angle = 0;
+      let spinning = false;
+      let picked = null;
+      let showAnswer = false;
+      let lastSlice = -1;
+
+      stage.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center py-2">
+          <div class="flex flex-col items-center space-y-4">
+            <div class="relative">
+              <div class="absolute -top-3 left-1/2 -translate-x-1/2 z-10 text-3xl drop-shadow">🔻</div>
+              <canvas id="wheel-canvas" width="300" height="300" class="max-w-full"></canvas>
+            </div>
+            <button id="spin-btn" class="px-8 py-3.5 rounded-2xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-lg font-extrabold cursor-pointer active:scale-95 transition shadow-sm">
+              🎡 轉動轉盤！
+            </button>
+          </div>
+          <div id="wheel-result" class="p-6 rounded-3xl bg-[var(--card-alt)] border-2 border-[var(--border)] min-h-[220px] flex flex-col items-center justify-center text-center space-y-4">
+            <span class="text-base font-bold text-[var(--muted)]">點擊「轉動轉盤」隨機抽出一題 ✨</span>
+          </div>
+        </div>`;
+
+      const canvas = stage.querySelector('#wheel-canvas');
+      const ctx = canvas.getContext('2d');
+      const colors = THEMES[currentTheme].wheel;
+
+      function drawWheel() {
+        const cx = canvas.width / 2, cy = canvas.height / 2, r = 138;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const n = items.length;
+        if (n === 0) return;
+        const arc = (2 * Math.PI) / n;
+
+        items.forEach((it, i) => {
+          const start = angle + i * arc;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, r, start, start + arc);
+          ctx.closePath();
+          ctx.fillStyle = colors[i % colors.length];
+          ctx.fill();
+          ctx.strokeStyle = THEMES[currentTheme]['--card'];
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(start + arc / 2);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = 'bold 15px sans-serif';
+          const label = it.left.length > 9 ? it.left.slice(0, 8) + '…' : it.left;
+          ctx.fillText(label, r - 14, 5);
+          ctx.restore();
+        });
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, 18, 0, 2 * Math.PI);
+        ctx.fillStyle = THEMES[currentTheme]['--card'];
+        ctx.fill();
+        ctx.strokeStyle = THEMES[currentTheme]['--border'];
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      function renderResult() {
+        const box = stage.querySelector('#wheel-result');
+        if (!picked) return;
+        box.innerHTML = `
+          <div class="space-y-4 animate-pop w-full">
+            <div class="text-sm font-bold text-[var(--muted)]">🎯 抽中題目</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-[var(--text)]">${escapeHTML(picked.left)}</div>
+            ${showAnswer
+              ? `<div class="p-4 rounded-2xl bg-[var(--success-bg)] border-2 border-[var(--success-border)] text-xl font-extrabold text-[var(--success-text)] animate-pop">${escapeHTML(picked.right)}</div>`
+              : `<button id="reveal-btn" class="px-6 py-2.5 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--primary-text)] text-base font-bold cursor-pointer active:scale-95 transition">👀 揭曉答案</button>`
+            }
+          </div>`;
+        const rev = box.querySelector('#reveal-btn');
+        if (rev) rev.onclick = () => { SoundFX.playOpen(); showAnswer = true; renderResult(); };
+      }
+
+      stage.querySelector('#spin-btn').onclick = () => {
+        if (spinning || items.length === 0) return;
+        spinning = true;
+        showAnswer = false;
+        const extra = (Math.random() * 4 + 5) * 2 * Math.PI;
+        const target = angle + extra;
+        const start = angle;
+        const duration = 2700;
+        const t0 = performance.now();
+
+        function anim(now) {
+          const p = Math.min((now - t0) / duration, 1);
+          const ease = 1 - Math.pow(1 - p, 3);
+          angle = start + (target - start) * ease;
+          drawWheel();
+
+          const n = items.length;
+          const arc = (2 * Math.PI) / n;
+          const norm = ((-Math.PI / 2 - angle) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+          const idx = Math.floor(norm / arc) % n;
+          if (idx !== lastSlice) {
+            lastSlice = idx;
+            SoundFX.playTick();
+          }
+
+          if (p < 1) {
+            requestAnimationFrame(anim);
+          } else {
+            spinning = false;
+            picked = items[idx];
+            SoundFX.playCorrect();
+            renderResult();
+          }
+        }
+        requestAnimationFrame(anim);
+      };
+
+      drawWheel();
+    }
+
+    // ==========================================
+    // GAME 5: OPEN THE BOX
+    // ==========================================
+    function renderBoxGame(stage) {
+      const items = shuffle(getNormalizedPairs());
+      const opened = new Set();
+      let activeItem = null;
+      let revealed = false;
+
+      function draw() {
+        stage.innerHTML = `
+          <div class="space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-bold text-[var(--muted)]">
+              <span>點選任意寶箱打開題目（適合課堂分組抽問）</span>
+              <button onclick="SoundFX.playClick(); selectGame('box')" class="px-3.5 py-1.5 rounded-xl border-2 border-[var(--border)] bg-[var(--card-alt)] hover:bg-[var(--card-hover)] text-sm font-bold cursor-pointer">🔄 重置寶箱</button>
+            </div>
+            <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3" id="box-grid"></div>
+            ${activeItem ? `
+              <div class="p-5 rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--primary)] text-center space-y-3 animate-pop">
+                <div class="text-sm font-bold text-[var(--muted)]">🎁 寶箱題目</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-[var(--text)]">${escapeHTML(activeItem.left)}</div>
+                ${revealed
+                  ? `<div class="inline-block px-5 py-2.5 rounded-xl bg-[var(--success-bg)] border-2 border-[var(--success-border)] text-xl font-extrabold text-[var(--success-text)] animate-pop">答案：${escapeHTML(activeItem.right)}</div>`
+                  : `<button id="box-reveal" class="px-6 py-2.5 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--primary-text)] text-base font-bold active:scale-95 cursor-pointer transition">揭曉答案</button>`
+                }
+              </div>` : ''}
+          </div>`;
+
+        const grid = stage.querySelector('#box-grid');
+        items.forEach((it, idx) => {
+          const isOpen = opened.has(idx);
+          const btn = document.createElement('button');
+          btn.className = isOpen
+            ? "h-24 rounded-2xl border-2 border-[var(--border)] bg-[var(--card-alt)] p-2 text-sm font-bold text-[var(--muted)] flex flex-col items-center justify-center cursor-pointer"
+            : "h-24 rounded-2xl border-2 border-[var(--amber-border)] bg-[var(--amber-bg)] hover:scale-105 p-2 flex flex-col items-center justify-center cursor-pointer active:scale-95 transition shadow-sm";
+          btn.innerHTML = isOpen
+            ? `<span class="text-2xl">📭</span><span class="truncate w-full text-center mt-1">${escapeHTML(it.left)}</span>`
+            : `<span class="text-3xl">🎁</span><span class="text-base font-extrabold text-[var(--amber-text)] mt-1">#${idx + 1}</span>`;
+          btn.onclick = () => {
+            SoundFX.playOpen();
+            opened.add(idx);
+            activeItem = it;
+            revealed = false;
+            draw();
+          };
+          grid.appendChild(btn);
+        });
+
+        const revBtn = stage.querySelector('#box-reveal');
+        if (revBtn) revBtn.onclick = () => { SoundFX.playCorrect(); revealed = true; draw(); };
+      }
+      draw();
+    }
+
+    // ==========================================
+    // GAME 6: WHACK-A-MOLE
+    // ==========================================
+    function renderMoleGame(stage) {
+      const questions = shuffle(getNormalizedQuiz());
+      let qIdx = 0, score = 0, lives = 3;
+      let timer = null;
+      let slots = Array(6).fill(null);
+
+      function spawnWave() {
+        if (lives <= 0 || qIdx >= questions.length) {
+          clearInterval(timer);
+          if (lives > 0) {
+            SoundFX.playWin();
+            spawnConfetti(32);
+          } else {
+            SoundFX.playWrong();
+          }
+          stage.innerHTML = `
+            <div class="m-auto text-center space-y-5 animate-pop py-6">
+              <div class="text-6xl">${lives > 0 ? '🔨' : '💥'}</div>
+              <h3 class="text-2xl sm:text-3xl font-extrabold">${lives > 0 ? '挑戰成功！' : '愛心用完囉！'}</h3>
+              <p class="text-lg text-[var(--muted)]">最終分數：<strong class="text-[var(--primary)] text-2xl">${score}</strong></p>
+              <button onclick="SoundFX.playClick(); selectGame('mole')" class="px-7 py-3.5 rounded-2xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-base font-bold active:scale-95 cursor-pointer shadow-sm">再玩一次</button>
+            </div>`;
+          return;
+        }
+        const q = questions[qIdx];
+        slots = Array(6).fill(null);
+        const indices = shuffle([0, 1, 2, 3, 4, 5]).slice(0, Math.min(3, q.options.length));
+        const opts = shuffle(q.options);
+        if (!opts.slice(0, indices.length).includes(q.answer)) {
+          opts[0] = q.answer;
+        }
+        indices.forEach((slotIdx, i) => {
+          slots[slotIdx] = opts[i];
+        });
+        drawBoard(q);
+      }
+
+      function drawBoard(q) {
+        stage.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-base font-bold">
+              <span>${'❤️'.repeat(lives)}${'🤍'.repeat(3 - lives)}</span>
+              <span class="text-[var(--muted)]">第 ${qIdx + 1}/${questions.length} 題 ｜ 分數：<strong class="text-[var(--primary)] text-xl">${score}</strong></span>
+            </div>
+            <div class="p-4 rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--primary)] text-center">
+              <div class="text-sm font-bold text-[var(--muted)]">🔨 打中正確答案的地鼠！</div>
+              <div class="text-xl sm:text-2xl font-extrabold mt-1 text-[var(--text)]">${escapeHTML(q.question)}</div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5" id="mole-grid"></div>
+          </div>`;
+
+        const grid = stage.querySelector('#mole-grid');
+        slots.forEach(opt => {
+          const hole = document.createElement('div');
+          hole.className = "h-28 sm:h-32 rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--border)] overflow-hidden relative flex items-end justify-center p-2";
+          if (opt) {
+            const mole = document.createElement('button');
+            mole.className = "w-full h-full rounded-xl bg-[var(--card)] hover:bg-[var(--amber-bg)] border-2 border-[var(--primary)] flex flex-col items-center justify-center p-2 cursor-pointer active:scale-95 mole-up shadow-sm";
+            mole.innerHTML = `<span class="text-2xl">🐹</span><span class="text-base sm:text-lg font-extrabold leading-tight text-center text-[var(--text)] mt-1">${escapeHTML(opt)}</span>`;
+            mole.onclick = () => {
+              if (opt === q.answer) {
+                SoundFX.playCorrect();
+                score += 10;
+                qIdx++;
+              } else {
+                SoundFX.playWrong();
+                lives--;
+              }
+              spawnWave();
+            };
+            hole.appendChild(mole);
+          } else {
+            hole.innerHTML = `<div class="w-20 h-3.5 rounded-full bg-[var(--border)] mb-1.5"></div>`;
+          }
+          grid.appendChild(hole);
+        });
+      }
+
+      spawnWave();
+      timer = setInterval(spawnWave, 2800);
+      cleanupFn = () => clearInterval(timer);
+    }
+
+    // ==========================================
+    // GAME 7: ANTI-AIRCRAFT TURRET (🚀 防空砲台)
+    // ==========================================
+    function renderTurretGame(stage) {
+      const questions = shuffle(getNormalizedQuiz());
+      const badges = ['①', '②', '③', '④'];
+      let qIdx = 0, score = 0, lives = 3, locked = false;
+      let rafId = null;
+      let targets = [];
+
+      function onKey(e) {
+        if (locked) return;
+        const idx = ['1', '2', '3', '4'].indexOf(e.key);
+        if (idx !== -1 && targets[idx]) {
+          fireAtTarget(targets[idx]);
+        }
+      }
+      window.addEventListener('keydown', onKey);
+
+      function initQuestion() {
+        if (lives <= 0 || qIdx >= questions.length) {
+          if (rafId) cancelAnimationFrame(rafId);
+          window.removeEventListener('keydown', onKey);
+          if (lives > 0) {
+            SoundFX.playWin();
+            spawnConfetti(32);
+          } else {
+            SoundFX.playWrong();
+          }
+          stage.innerHTML = `
+            <div class="m-auto text-center space-y-5 animate-pop py-6">
+              <div class="text-6xl">${lives > 0 ? '🚀' : '💥'}</div>
+              <h3 class="text-2xl sm:text-3xl font-extrabold">${lives > 0 ? '防空任務大成功！' : '防線被突破囉！'}</h3>
+              <p class="text-lg text-[var(--muted)]">最終分數：<strong class="text-[var(--primary)] text-2xl">${score}</strong></p>
+              <button onclick="SoundFX.playClick(); selectGame('turret')" class="px-7 py-3.5 rounded-2xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-base font-bold active:scale-95 cursor-pointer shadow-sm">再玩一次</button>
+            </div>`;
+          return;
+        }
+
+        const q = questions[qIdx];
+        const opts = shuffle(q.options);
+
+        stage.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-base font-bold">
+              <span>${'❤️'.repeat(lives)}${'🤍'.repeat(3 - lives)}</span>
+              <span class="text-[var(--muted)]">第 ${qIdx + 1}/${questions.length} 題 ｜ 分數：<strong class="text-[var(--primary)] text-xl">${score}</strong></span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--primary)] text-center">
+              <div class="text-xs sm:text-sm font-bold text-[var(--muted)]">🚀 按下方「① ② ③ ④ 發射鈕」（或鍵盤 1～4）擊落正確答案！</div>
+              <div class="text-xl sm:text-2xl font-extrabold mt-0.5 text-[var(--text)]">${escapeHTML(q.question)}</div>
+            </div>
+            <div id="turret-sky" class="relative h-[240px] sm:h-[270px] rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--border)] overflow-hidden select-none">
+              <div id="turret-targets" class="absolute inset-0"></div>
+              <div id="turret-missiles" class="absolute inset-0 pointer-events-none"></div>
+              <!-- Rotating Anti-Aircraft Turret -->
+              <div class="absolute bottom-0 left-1/2 -translate-x-1/2 flex flex-col items-center pointer-events-none">
+                <div id="turret-barrel" class="w-14 h-14 flex items-center justify-center transition-transform duration-150 origin-center" style="transform: rotate(0deg);">
+                  <div class="relative flex flex-col items-center">
+                    <div class="w-3 h-7 rounded-t-full bg-[var(--primary)] border-2 border-[var(--card)] shadow"></div>
+                    <div class="w-9 h-9 -mt-2 rounded-full bg-[var(--primary)] border-2 border-[var(--card)] shadow-md flex items-center justify-center text-sm text-[var(--primary-text)] font-extrabold">✦</div>
+                  </div>
+                </div>
+                <div class="w-20 h-3 -mt-2 rounded-t-xl bg-[var(--border)]"></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1" id="turret-controls"></div>
+          </div>`;
+
+        const sky = stage.querySelector('#turret-sky');
+        const targetsEl = stage.querySelector('#turret-targets');
+        const missilesEl = stage.querySelector('#turret-missiles');
+        const barrelEl = stage.querySelector('#turret-barrel');
+        const controlsEl = stage.querySelector('#turret-controls');
+
+        function aimAt(tObj) {
+          const rect = sky.getBoundingClientRect();
+          const sx = rect.width / 2;
+          const sy = rect.height - 24;
+          const tx = tObj.x + (tObj.el.offsetWidth || 100) / 2;
+          const ty = tObj.y + (tObj.el.offsetHeight || 44) / 2;
+          const deg = Math.atan2(ty - sy, tx - sx) * (180 / Math.PI) + 90;
+          barrelEl.style.transform = `rotate(${deg}deg)`;
+          return { sx, sy, tx, ty };
+        }
+
+        const slotColors = ['#E05A47', '#2E86AB', '#3E8E5E', '#8B5CF6'];
+        const w = sky.clientWidth || 600;
+        targets = opts.map((opt, i) => {
+          const col = i % 2;
+          const row = Math.floor(i / 2);
+          const x = Math.max(12, Math.min(w - 165, (w * (0.24 + col * 0.5)) - 70));
+          const y = 16 + row * 84;
+          const vx = (Math.random() > 0.5 ? 1 : -1) * (0.55 + Math.random() * 0.45);
+          const vy = (Math.random() > 0.5 ? 1 : -1) * (0.3 + Math.random() * 0.35);
+          const c = slotColors[i % slotColors.length];
+
+          const el = document.createElement('button');
+          el.className = "absolute px-4 py-2.5 rounded-2xl border-2 bg-[var(--card)] text-[var(--text)] text-base sm:text-lg font-extrabold shadow-sm cursor-pointer flex items-center gap-2 whitespace-nowrap";
+          el.style.borderColor = c;
+          el.innerHTML = `<span class="px-2.5 py-0.5 rounded-lg text-white text-sm font-black" style="background-color:${c}">${badges[i]}</span><span>${escapeHTML(opt)}</span>`;
+          el.style.left = x + 'px';
+          el.style.top = y + 'px';
+
+          const tObj = { idx: i, opt, x, y, vx, vy, el };
+          el.onclick = () => { if (!locked) fireAtTarget(tObj); };
+          targetsEl.appendChild(el);
+
+          const ctrl = document.createElement('button');
+          ctrl.className = "py-3.5 px-3 rounded-2xl border-2 text-white text-lg sm:text-xl font-extrabold active:scale-95 hover:opacity-90 transition cursor-pointer shadow-sm";
+          ctrl.style.backgroundColor = c;
+          ctrl.style.borderColor = c;
+          ctrl.textContent = `${badges[i]} 發射`;
+          ctrl.onmouseenter = () => { if (!locked) aimAt(tObj); };
+          ctrl.onclick = () => { if (!locked) fireAtTarget(tObj); };
+          controlsEl.appendChild(ctrl);
+
+          return tObj;
+        });
+
+        window.fireAtTarget = fireAtTarget;
+        function fireAtTarget(tObj) {
+          if (locked) return;
+          SoundFX.playLaser();
+
+          const { sx, sy, tx, ty } = aimAt(tObj);
+          spawnLaserBeam(missilesEl, sx, sy, tx, ty);
+
+          const mEl = document.createElement('div');
+          mEl.style.position = 'absolute';
+          mEl.style.width = '14px';
+          mEl.style.height = '14px';
+          mEl.style.borderRadius = '999px';
+          mEl.style.backgroundColor = '#FDE047';
+          mEl.style.boxShadow = '0 0 12px var(--primary)';
+          missilesEl.appendChild(mEl);
+
+          mEl.animate([
+            { left: (sx - 7) + 'px', top: (sy - 7) + 'px', transform: 'scale(1)' },
+            { left: (tx - 7) + 'px', top: (ty - 7) + 'px', transform: 'scale(1.6)' }
+          ], { duration: 150, easing: 'ease-out' }).onfinish = () => {
+            mEl.remove();
+            if (tObj.opt === q.answer) {
+              locked = true;
+              SoundFX.playExplosion();
+              spawnHitEffect(missilesEl, tx, ty, true);
+              score += 10;
+              tObj.el.style.transform = 'scale(1.25)';
+              tObj.el.style.opacity = '0';
+              tObj.el.style.transition = 'all 0.28s ease-out';
+              setTimeout(() => { qIdx++; locked = false; initQuestion(); }, 580);
+            } else {
+              SoundFX.playDeflect();
+              spawnHitEffect(missilesEl, tx, ty, false);
+              lives--;
+              tObj.el.classList.add('animate-shake');
+              tObj.el.style.borderColor = 'var(--error-border)';
+              tObj.el.style.backgroundColor = 'var(--error-bg)';
+              setTimeout(() => {
+                if (lives <= 0) initQuestion();
+                else {
+                  const hearts = stage.querySelector('.flex.items-center.justify-between span');
+                  if (hearts) hearts.textContent = '❤️'.repeat(lives) + '🤍'.repeat(3 - lives);
+                }
+              }, 300);
+            }
+          };
+        }
+
+        if (rafId) cancelAnimationFrame(rafId);
+        function loop() {
+          const aw = sky.clientWidth || 600;
+          const ah = sky.clientHeight || 260;
+          targets.forEach(t => {
+            if (locked) return;
+            const tw = t.el.offsetWidth || 130;
+            const th = t.el.offsetHeight || 48;
+            t.x += t.vx;
+            t.y += t.vy;
+            if (t.x <= 8) { t.x = 8; t.vx = Math.abs(t.vx); }
+            if (t.x + tw >= aw - 8) { t.x = aw - tw - 8; t.vx = -Math.abs(t.vx); }
+            if (t.y <= 8) { t.y = 8; t.vy = Math.abs(t.vy); }
+            if (t.y + th >= ah - 58) { t.y = ah - th - 58; t.vy = -Math.abs(t.vy); }
+            t.el.style.left = t.x + 'px';
+            t.el.style.top = t.y + 'px';
+          });
+          rafId = requestAnimationFrame(loop);
+        }
+        rafId = requestAnimationFrame(loop);
+      }
+
+      initQuestion();
+      cleanupFn = () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        window.removeEventListener('keydown', onKey);
+      };
+    }
+
+    // ==========================================
+    // GAME 8: DRONE SHOOTER (🛸 射擊無人機)
+    // ==========================================
+    function renderDroneGame(stage) {
+      const questions = shuffle(getNormalizedQuiz());
+      let qIdx = 0, score = 0, lives = 3, locked = false;
+      let rafId = null;
+      let drones = [];
+      let launcherPct = 50; // 8% to 92%
+      let activeShot = null;
+      const keys = { left: false, right: false };
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+
+      function onKeyDown(e) {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          keys.left = true;
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          keys.right = true;
+        } else if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          if (!locked) fireStraightUp();
+        }
+      }
+      function onKeyUp(e) {
+        if (e.key === 'ArrowLeft') keys.left = false;
+        else if (e.key === 'ArrowRight') keys.right = false;
+      }
+      window.addEventListener('keydown', onKeyDown);
+      window.addEventListener('keyup', onKeyUp);
+
+      function syncLauncher() {
+        const slider = stage.querySelector('#drone-slider');
+        const cannon = stage.querySelector('#drone-cannon');
+        const sight = stage.querySelector('#drone-sight');
+        if (slider) slider.value = launcherPct;
+        if (cannon) cannon.style.left = launcherPct + '%';
+        if (sight) sight.style.left = launcherPct + '%';
+      }
+
+      function fireStraightUp() {
+        if (locked || activeShot) return;
+        const sky = stage.querySelector('#drone-sky');
+        const shotsEl = stage.querySelector('#drone-shots');
+        if (!sky || !shotsEl) return;
+
+        SoundFX.playLaser();
+
+        const sw = sky.clientWidth || 600;
+        const sh = sky.clientHeight || 260;
+        const x = (launcherPct / 100) * sw;
+
+        const el = document.createElement('div');
+        el.style.position = 'absolute';
+        el.style.width = '8px';
+        el.style.height = '28px';
+        el.style.borderRadius = '999px';
+        el.style.background = 'linear-gradient(180deg, #FFFFFF, #FDE047, var(--primary))';
+        el.style.boxShadow = '0 0 12px var(--primary), 0 0 20px #FDE047';
+        el.style.left = (x - 4) + 'px';
+        el.style.top = (sh - 48) + 'px';
+        shotsEl.appendChild(el);
+
+        activeShot = { x, y: sh - 48, el };
+      }
+
+      function initQuestion() {
+        if (lives <= 0 || qIdx >= questions.length) {
+          if (rafId) cancelAnimationFrame(rafId);
+          window.removeEventListener('keydown', onKeyDown);
+          window.removeEventListener('keyup', onKeyUp);
+          if (lives > 0) {
+            SoundFX.playWin();
+            spawnConfetti(32);
+          } else {
+            SoundFX.playWrong();
+          }
+          stage.innerHTML = `
+            <div class="m-auto text-center space-y-5 animate-pop py-6">
+              <div class="text-6xl">${lives > 0 ? '🛸' : '💥'}</div>
+              <h3 class="text-2xl sm:text-3xl font-extrabold">${lives > 0 ? '無人機全數擊落！' : '愛心用完囉！'}</h3>
+              <p class="text-lg text-[var(--muted)]">最終分數：<strong class="text-[var(--primary)] text-2xl">${score}</strong></p>
+              <button onclick="SoundFX.playClick(); selectGame('drone')" class="px-7 py-3.5 rounded-2xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-base font-bold active:scale-95 cursor-pointer shadow-sm">再玩一次</button>
+            </div>`;
+          return;
+        }
+
+        const q = questions[qIdx];
+        const opts = shuffle(q.options);
+        activeShot = null;
+
+        stage.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-base font-bold">
+              <span>${'❤️'.repeat(lives)}${'🤍'.repeat(3 - lives)}</span>
+              <span class="text-[var(--muted)]">第 ${qIdx + 1}/${questions.length} 題 ｜ 分數：<strong class="text-[var(--primary)] text-xl">${score}</strong></span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--primary)] text-center">
+              <div class="text-xs sm:text-sm font-bold text-[var(--muted)]">🛸 在下方滑動對準無人機，再按「🔥 發射！」（或方向鍵＋空白鍵）</div>
+              <div class="text-xl sm:text-2xl font-extrabold mt-0.5 text-[var(--text)]">${escapeHTML(q.question)}</div>
+            </div>
+            <div id="drone-sky" class="relative h-[250px] sm:h-[280px] rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--border)] overflow-hidden select-none">
+              <div id="drone-sight" class="absolute top-0 bottom-8 w-0.5 border-l-2 border-dashed border-[var(--primary)]/50 -translate-x-1/2 pointer-events-none" style="left:${launcherPct}%"></div>
+              <div id="drone-list" class="absolute inset-0"></div>
+              <div id="drone-shots" class="absolute inset-0 pointer-events-none"></div>
+              <div id="drone-cannon" class="absolute bottom-1.5 -translate-x-1/2 w-12 h-11 rounded-t-2xl bg-[var(--primary)] text-[var(--primary-text)] flex items-center justify-center text-2xl shadow-md pointer-events-none" style="left:${launcherPct}%">
+                🔫
+              </div>
+            </div>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+              <div class="flex-1 flex items-center gap-3 px-4 py-3 rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--border)]">
+                <span class="text-sm font-extrabold text-[var(--muted)] shrink-0">◀ 瞄準</span>
+                <input id="drone-slider" type="range" min="8" max="92" value="${launcherPct}"
+                  class="w-full h-4 accent-[var(--primary)] cursor-pointer" />
+                <span class="text-sm font-extrabold text-[var(--muted)] shrink-0">▶</span>
+              </div>
+              <button id="drone-fire-btn" class="px-8 py-3.5 rounded-2xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-lg sm:text-xl font-extrabold active:scale-95 transition cursor-pointer shadow-sm shrink-0">
+                🔥 發射！
+              </button>
+            </div>
+          </div>`;
+
+        const sky = stage.querySelector('#drone-sky');
+        const listEl = stage.querySelector('#drone-list');
+        const shotsEl = stage.querySelector('#drone-shots');
+        const slider = stage.querySelector('#drone-slider');
+        const fireBtn = stage.querySelector('#drone-fire-btn');
+
+        slider.oninput = (e) => {
+          launcherPct = Number(e.target.value);
+          syncLauncher();
+        };
+        slider.onchange = () => slider.blur();
+        fireBtn.onclick = () => {
+          fireBtn.blur();
+          fireStraightUp();
+        };
+
+        const sw = sky.clientWidth || 600;
+        drones = opts.map((opt, i) => {
+          const x = Math.max(12, Math.min(sw - 155, Math.random() * (sw - 170)));
+          const y = 12 + i * 48;
+          const vx = (i % 2 === 0 ? 1 : -1) * (0.85 + Math.random() * 0.55);
+
+          const el = document.createElement('div');
+          el.className = "absolute px-3.5 py-1.5 rounded-2xl border-2 border-[var(--amber-border)] bg-[var(--card)] text-[var(--text)] text-base sm:text-lg font-extrabold shadow-sm flex items-center gap-1.5 whitespace-nowrap";
+          el.innerHTML = `<span>🛸</span><span>${escapeHTML(opt)}</span>`;
+          el.style.left = x + 'px';
+          el.style.top = y + 'px';
+          listEl.appendChild(el);
+          return { opt, x, y, vx, el };
+        });
+
+        if (rafId) cancelAnimationFrame(rafId);
+        function loop() {
+          const aw = sky.clientWidth || 600;
+
+          if (!locked) {
+            if (keys.left) {
+              launcherPct = Math.max(8, launcherPct - 1.15);
+              syncLauncher();
+            }
+            if (keys.right) {
+              launcherPct = Math.min(92, launcherPct + 1.15);
+              syncLauncher();
+            }
+          }
+
+          drones.forEach(d => {
+            if (locked) return;
+            const dw = d.el.offsetWidth || 120;
+            d.x += d.vx;
+            if (d.x <= 8) { d.x = 8; d.vx = Math.abs(d.vx); }
+            if (d.x + dw >= aw - 8) { d.x = aw - dw - 8; d.vx = -Math.abs(d.vx); }
+            d.el.style.left = d.x + 'px';
+          });
+
+          if (activeShot && !locked) {
+            activeShot.y -= 12;
+            activeShot.el.style.top = activeShot.y + 'px';
+
+            // Check collision with drones
+            for (const d of drones) {
+              const dw = d.el.offsetWidth || 120;
+              const dh = d.el.offsetHeight || 40;
+              if (
+                activeShot.x >= d.x - 10 &&
+                activeShot.x <= d.x + dw + 10 &&
+                activeShot.y >= d.y &&
+                activeShot.y <= d.y + dh
+              ) {
+                const hitX = d.x + dw / 2;
+                const hitY = d.y + dh / 2;
+                activeShot.el.remove();
+                activeShot = null;
+
+                if (d.opt === q.answer) {
+                  locked = true;
+                  SoundFX.playExplosion();
+                  spawnHitEffect(shotsEl, hitX, hitY, true);
+                  score += 10;
+                  d.el.style.transform = 'scale(1.25)';
+                  d.el.style.opacity = '0';
+                  d.el.style.transition = 'all 0.28s ease-out';
+                  setTimeout(() => { qIdx++; locked = false; initQuestion(); }, 580);
+                } else {
+                  SoundFX.playDeflect();
+                  spawnHitEffect(shotsEl, hitX, hitY, false);
+                  lives--;
+                  d.el.classList.add('animate-shake');
+                  d.el.style.borderColor = 'var(--error-border)';
+                  d.el.style.backgroundColor = 'var(--error-bg)';
+                  setTimeout(() => {
+                    if (lives <= 0) initQuestion();
+                    else {
+                      const hearts = stage.querySelector('.flex.items-center.justify-between span');
+                      if (hearts) hearts.textContent = '❤️'.repeat(lives) + '🤍'.repeat(3 - lives);
+                    }
+                  }, 300);
+                }
+                break;
+              }
+            }
+
+            if (activeShot && activeShot.y < -30) {
+              activeShot.el.remove();
+              activeShot = null;
+            }
+          }
+
+          rafId = requestAnimationFrame(loop);
+        }
+        rafId = requestAnimationFrame(loop);
+      }
+
+      initQuestion();
+      cleanupFn = () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        window.removeEventListener('keydown', onKeyDown);
+        window.removeEventListener('keyup', onKeyUp);
+      };
+    }
+
+    // Init
+    (async function initApp() {
+      try {
+        const savedTheme = localStorage.getItem('puti_theme');
+        if (savedTheme && THEMES[savedTheme]) applyTheme(savedTheme, true);
+
+        const params = new URLSearchParams(window.location.search);
+        const remoteUrl = params.get('bank');
+        if (remoteUrl) {
+          const res = await fetch(remoteUrl);
+          const parsed = await res.json();
+          if (parsed && Array.isArray(parsed.items)) {
+            bank = parsed;
+            saveBankToLibrary(bank, true);
+          }
+        } else {
+          const last = localStorage.getItem('puti_last_bank');
+          if (last) {
+            const parsed = JSON.parse(last);
+            if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+              bank = parsed;
+              const saved = getSavedBanks();
+              const idx = saved.findIndex(b => b.title === bank.title);
+              if (idx !== -1) activeBankKey = `saved:${idx}`;
+            }
+          }
+        }
+      } catch (e) {}
+      updateBanner();
+      selectGame('quiz');
+    })();
+  </script>
+</body>
+</html>

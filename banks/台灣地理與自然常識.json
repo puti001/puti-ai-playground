@@ -1,0 +1,12 @@
+{
+  "title": "台灣地理與自然常識",
+  "type": "quiz",
+  "items": [
+    { "question": "台灣最高的山是哪一座？", "answer": "玉山", "distractors": ["雪山", "阿里山", "合歡山"] },
+    { "question": "植物行光合作用主要吸收什麼氣體？", "answer": "二氧化碳", "distractors": ["氧氣", "氮氣", "氫氣"] },
+    { "question": "地球繞太陽公轉一圈大約需要多久？", "answer": "365 天", "distractors": ["24 小時", "30 天", "7 天"] },
+    { "question": "台灣最長的河流是哪一條？", "answer": "濁水溪", "distractors": ["高屏溪", "淡水河", "大甲溪"] },
+    { "question": "水的化學式是什麼？", "answer": "H₂O", "distractors": ["CO₂", "O₂", "NaCl"] },
+    { "question": "太陽系中體積最大的行星是？", "answer": "木星", "distractors": ["土星", "火星", "金星"] }
+  ]
+}
