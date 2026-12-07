@@ -190,8 +190,8 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
             <div class="sm:col-span-2">
-              <label class="block text-[var(--muted)] font-bold mb-1">題庫標題</label>
-              <input id="edit-title" type="text" oninput="syncFromForm()"
+              <label class="block text-[var(--muted)] font-bold mb-1">題庫標題（建議：版本-科目-年級-學期-主題）</label>
+              <input id="edit-title" type="text" oninput="syncFromForm()" placeholder="例：康軒-自然-五-上-太陽與四季"
                 class="w-full px-3.5 py-2 rounded-xl bg-[var(--card-alt)] border-2 border-[var(--border)] text-[var(--text)] text-base font-semibold focus:outline-none focus:border-[var(--primary)]" />
             </div>
             <div>
@@ -350,8 +350,8 @@
         <section class="wafu-card rounded-3xl p-5 space-y-2.5">
           <h3 class="text-lg font-extrabold text-[var(--text)]">☁️ 四、雲端共用題庫</h3>
           <ul class="text-sm sm:text-base text-[var(--muted)] space-y-1.5 list-disc pl-5">
-            <li>點上方「<strong>☁️ 雲端題庫</strong>」即可瀏覽 Google Drive 共用資料夾內的所有題庫，點選直接玩。</li>
-            <li>老師也可以按「<strong>☁️ 上傳目前題庫到雲端</strong>」把題庫分享給其他老師！</li>
+            <li>點上方「<strong>☁️ 雲端題庫</strong>」即可瀏覽共用資料夾內的所有題庫，點選直接玩。</li>
+            <li>上傳分享時，標題建議統一命名為「<strong>版本-科目-年級-學期-主題</strong>」（如：<code class="px-1 rounded bg-[var(--card-alt)]">康軒-自然-五-上-太陽與四季</code>），方便全國老師搜尋共用！</li>
           </ul>
         </section>
       </div>
