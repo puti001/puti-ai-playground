@@ -905,6 +905,7 @@
       try {
         const res = await fetch(url);
         const data = await res.json();
+        if (data.error) throw new Error(data.error);
         const files = data.files || [];
         if (files.length === 0) {
           status.textContent = '📂 雲端資料夾目前沒有 .json 題庫';
