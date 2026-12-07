@@ -152,15 +152,15 @@
     <!-- VIEW 1: PLAY GAMES -->
     <main id="view-play" class="space-y-4">
       <!-- Game Mode Selector -->
-      <div class="flex items-center gap-2.5 overflow-x-auto pb-1.5 whitespace-nowrap" id="game-tabs">
-        <button data-mode="quiz" onclick="SoundFX.playClick(); selectGame('quiz')" class="game-tab px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">❓ 選擇題</button>
-        <button data-mode="match" onclick="SoundFX.playClick(); selectGame('match')" class="game-tab px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🧩 連連看</button>
-        <button data-mode="memory" onclick="SoundFX.playClick(); selectGame('memory')" class="game-tab px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🧠 翻牌記憶</button>
-        <button data-mode="wheel" onclick="SoundFX.playClick(); selectGame('wheel')" class="game-tab px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🎡 幸運轉盤</button>
-        <button data-mode="box" onclick="SoundFX.playClick(); selectGame('box')" class="game-tab px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🎁 開寶箱</button>
-        <button data-mode="mole" onclick="SoundFX.playClick(); selectGame('mole')" class="game-tab px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🔨 打地鼠</button>
-        <button data-mode="turret" onclick="SoundFX.playClick(); selectGame('turret')" class="game-tab px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🚀 防空砲台</button>
-        <button data-mode="drone" onclick="SoundFX.playClick(); selectGame('drone')" class="game-tab px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🛸 射擊無人機</button>
+      <div class="flex items-center gap-2 overflow-x-auto pb-1.5 whitespace-nowrap" id="game-tabs">
+        <button data-mode="quiz" onclick="SoundFX.playClick(); selectGame('quiz')" class="game-tab px-3.5 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">❓ 選擇</button>
+        <button data-mode="match" onclick="SoundFX.playClick(); selectGame('match')" class="game-tab px-3.5 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🧩 連線</button>
+        <button data-mode="memory" onclick="SoundFX.playClick(); selectGame('memory')" class="game-tab px-3.5 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🧠 翻牌</button>
+        <button data-mode="wheel" onclick="SoundFX.playClick(); selectGame('wheel')" class="game-tab px-3.5 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🎡 轉盤</button>
+        <button data-mode="box" onclick="SoundFX.playClick(); selectGame('box')" class="game-tab px-3.5 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🎁 寶箱</button>
+        <button data-mode="mole" onclick="SoundFX.playClick(); selectGame('mole')" class="game-tab px-3.5 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🔨 地鼠</button>
+        <button data-mode="turret" onclick="SoundFX.playClick(); selectGame('turret')" class="game-tab px-3.5 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🚀 炮臺</button>
+        <button data-mode="drone" onclick="SoundFX.playClick(); selectGame('drone')" class="game-tab px-3.5 py-2.5 rounded-xl text-sm sm:text-base font-bold border-2 transition active:scale-95 cursor-pointer">🛸 射擊</button>
       </div>
 
       <!-- Game Stage -->
@@ -1585,27 +1585,40 @@
       let spinning = false;
       let picked = null;
       let showAnswer = false;
+      let judged = null; // 'ok' | 'bad' | null
+      let okCount = 0, badCount = 0;
       let lastSlice = -1;
 
       stage.innerHTML = `
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center py-2">
-          <div class="flex flex-col items-center space-y-4">
-            <div class="relative">
-              <div class="absolute -top-3 left-1/2 -translate-x-1/2 z-10 text-3xl drop-shadow">🔻</div>
-              <canvas id="wheel-canvas" width="300" height="300" class="max-w-full"></canvas>
-            </div>
-            <button id="spin-btn" class="px-8 py-3.5 rounded-2xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-lg font-extrabold cursor-pointer active:scale-95 transition shadow-sm">
-              🎡 轉動轉盤！
-            </button>
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-bold text-[var(--muted)]">
+            <span>🎡 轉動轉盤抽題，老師可依學生作答按「對 / 錯」</span>
+            <span id="wheel-score" class="px-3.5 py-1 rounded-xl bg-[var(--card-alt)] border border-[var(--border)] text-[var(--text)]">⭕ 0 ｜ ❌ 0</span>
           </div>
-          <div id="wheel-result" class="p-6 rounded-3xl bg-[var(--card-alt)] border-2 border-[var(--border)] min-h-[220px] flex flex-col items-center justify-center text-center space-y-4">
-            <span class="text-base font-bold text-[var(--muted)]">點擊「轉動轉盤」隨機抽出一題 ✨</span>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center py-2">
+            <div class="flex flex-col items-center space-y-4">
+              <div class="relative">
+                <div class="absolute -top-3 left-1/2 -translate-x-1/2 z-10 text-3xl drop-shadow">🔻</div>
+                <canvas id="wheel-canvas" width="300" height="300" class="max-w-full"></canvas>
+              </div>
+              <button id="spin-btn" class="px-8 py-3.5 rounded-2xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-lg font-extrabold cursor-pointer active:scale-95 transition shadow-sm">
+                🎡 轉動轉盤！
+              </button>
+            </div>
+            <div id="wheel-result" class="p-6 rounded-3xl bg-[var(--card-alt)] border-2 border-[var(--border)] min-h-[240px] flex flex-col items-center justify-center text-center space-y-4">
+              <span class="text-base font-bold text-[var(--muted)]">點擊「轉動轉盤」隨機抽出一題 ✨</span>
+            </div>
           </div>
         </div>`;
 
       const canvas = stage.querySelector('#wheel-canvas');
       const ctx = canvas.getContext('2d');
       const colors = THEMES[currentTheme].wheel;
+
+      function updateWheelScore() {
+        const el = stage.querySelector('#wheel-score');
+        if (el) el.textContent = `⭕ ${okCount} ｜ ❌ ${badCount}`;
+      }
 
       function drawWheel() {
         const cx = canvas.width / 2, cy = canvas.height / 2, r = 138;
@@ -1654,18 +1667,42 @@
             <div class="text-sm font-bold text-[var(--muted)]">🎯 抽中題目</div>
             <div class="text-2xl sm:text-3xl font-extrabold text-[var(--text)]">${escapeHTML(picked.left)}</div>
             ${showAnswer
-              ? `<div class="p-4 rounded-2xl bg-[var(--success-bg)] border-2 border-[var(--success-border)] text-xl font-extrabold text-[var(--success-text)] animate-pop">${escapeHTML(picked.right)}</div>`
+              ? `<div class="p-3.5 rounded-2xl bg-[var(--success-bg)] border-2 border-[var(--success-border)] text-xl font-extrabold text-[var(--success-text)] animate-pop">${escapeHTML(picked.right)}</div>`
               : `<button id="reveal-btn" class="px-6 py-2.5 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--primary-text)] text-base font-bold cursor-pointer active:scale-95 transition">👀 揭曉答案</button>`
             }
+            <div class="pt-2 border-t border-[var(--border)] flex items-center justify-center gap-3">
+              <button id="wheel-ok" class="flex-1 py-3 px-4 rounded-2xl border-2 border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success-text)] text-lg font-extrabold active:scale-95 cursor-pointer transition ${judged === 'ok' ? 'ring-2 ring-[var(--success-border)]' : ''}">
+                ⭕ 答對
+              </button>
+              <button id="wheel-bad" class="flex-1 py-3 px-4 rounded-2xl border-2 border-[var(--error-border)] bg-[var(--error-bg)] text-[var(--error-text)] text-lg font-extrabold active:scale-95 cursor-pointer transition ${judged === 'bad' ? 'ring-2 ring-[var(--error-border)]' : ''}">
+                ❌ 答錯
+              </button>
+            </div>
           </div>`;
         const rev = box.querySelector('#reveal-btn');
         if (rev) rev.onclick = () => { SoundFX.playOpen(); showAnswer = true; renderResult(); };
+        box.querySelector('#wheel-ok').onclick = () => {
+          okCount++;
+          judged = 'ok';
+          SoundFX.playCorrect();
+          spawnConfetti(16);
+          updateWheelScore();
+          renderResult();
+        };
+        box.querySelector('#wheel-bad').onclick = () => {
+          badCount++;
+          judged = 'bad';
+          SoundFX.playWrong();
+          updateWheelScore();
+          renderResult();
+        };
       }
 
       stage.querySelector('#spin-btn').onclick = () => {
         if (spinning || items.length === 0) return;
         spinning = true;
         showAnswer = false;
+        judged = null;
         const extra = (Math.random() * 4 + 5) * 2 * Math.PI;
         const target = angle + extra;
         const start = angle;
@@ -1692,7 +1729,7 @@
           } else {
             spinning = false;
             picked = items[idx];
-            SoundFX.playCorrect();
+            SoundFX.playOpen();
             renderResult();
           }
         }
@@ -1708,42 +1745,66 @@
     function renderBoxGame(stage) {
       const items = shuffle(getNormalizedPairs());
       const opened = new Set();
-      let activeItem = null;
+      const boxStatus = {}; // idx -> 'ok' | 'bad'
+      let activeIdx = null;
       let revealed = false;
+      let okCount = 0, badCount = 0;
 
       function draw() {
+        const activeItem = activeIdx !== null ? items[activeIdx] : null;
         stage.innerHTML = `
           <div class="space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-bold text-[var(--muted)]">
-              <span>點選任意寶箱打開題目（適合課堂分組抽問）</span>
-              <button onclick="SoundFX.playClick(); selectGame('box')" class="px-3.5 py-1.5 rounded-xl border-2 border-[var(--border)] bg-[var(--card-alt)] hover:bg-[var(--card-hover)] text-sm font-bold cursor-pointer">🔄 重置寶箱</button>
+              <span>🎁 點選寶箱開題，老師可按下方「對 / 錯」記分</span>
+              <div class="flex items-center gap-2">
+                <span class="px-3.5 py-1 rounded-xl bg-[var(--card-alt)] border border-[var(--border)] text-[var(--text)]">⭕ ${okCount} ｜ ❌ ${badCount}</span>
+                <button onclick="SoundFX.playClick(); selectGame('box')" class="px-3.5 py-1.5 rounded-xl border-2 border-[var(--border)] bg-[var(--card-alt)] hover:bg-[var(--card-hover)] text-sm font-bold cursor-pointer">🔄 重置</button>
+              </div>
             </div>
             <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3" id="box-grid"></div>
             ${activeItem ? `
               <div class="p-5 rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--primary)] text-center space-y-3 animate-pop">
-                <div class="text-sm font-bold text-[var(--muted)]">🎁 寶箱題目</div>
+                <div class="text-sm font-bold text-[var(--muted)]">🎁 寶箱 #${activeIdx + 1} 題目</div>
                 <div class="text-2xl sm:text-3xl font-extrabold text-[var(--text)]">${escapeHTML(activeItem.left)}</div>
-                ${revealed
-                  ? `<div class="inline-block px-5 py-2.5 rounded-xl bg-[var(--success-bg)] border-2 border-[var(--success-border)] text-xl font-extrabold text-[var(--success-text)] animate-pop">答案：${escapeHTML(activeItem.right)}</div>`
-                  : `<button id="box-reveal" class="px-6 py-2.5 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--primary-text)] text-base font-bold active:scale-95 cursor-pointer transition">揭曉答案</button>`
-                }
+                <div>
+                  ${revealed
+                    ? `<div class="inline-block px-5 py-2.5 rounded-xl bg-[var(--success-bg)] border-2 border-[var(--success-border)] text-xl font-extrabold text-[var(--success-text)] animate-pop">答案：${escapeHTML(activeItem.right)}</div>`
+                    : `<button id="box-reveal" class="px-6 py-2.5 rounded-xl bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] text-[var(--primary-text)] text-base font-bold active:scale-95 cursor-pointer transition">👀 揭曉答案</button>`
+                  }
+                </div>
+                <div class="pt-3 border-t border-[var(--border)] flex items-center justify-center gap-3 max-w-md mx-auto">
+                  <button id="box-ok" class="flex-1 py-3 px-4 rounded-2xl border-2 border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success-text)] text-lg font-extrabold active:scale-95 cursor-pointer transition">
+                    ⭕ 答對
+                  </button>
+                  <button id="box-bad" class="flex-1 py-3 px-4 rounded-2xl border-2 border-[var(--error-border)] bg-[var(--error-bg)] text-[var(--error-text)] text-lg font-extrabold active:scale-95 cursor-pointer transition">
+                    ❌ 答錯
+                  </button>
+                </div>
               </div>` : ''}
           </div>`;
 
         const grid = stage.querySelector('#box-grid');
         items.forEach((it, idx) => {
           const isOpen = opened.has(idx);
+          const st = boxStatus[idx];
           const btn = document.createElement('button');
-          btn.className = isOpen
-            ? "h-24 rounded-2xl border-2 border-[var(--border)] bg-[var(--card-alt)] p-2 text-sm font-bold text-[var(--muted)] flex flex-col items-center justify-center cursor-pointer"
-            : "h-24 rounded-2xl border-2 border-[var(--amber-border)] bg-[var(--amber-bg)] hover:scale-105 p-2 flex flex-col items-center justify-center cursor-pointer active:scale-95 transition shadow-sm";
-          btn.innerHTML = isOpen
-            ? `<span class="text-2xl">📭</span><span class="truncate w-full text-center mt-1">${escapeHTML(it.left)}</span>`
-            : `<span class="text-3xl">🎁</span><span class="text-base font-extrabold text-[var(--amber-text)] mt-1">#${idx + 1}</span>`;
+          if (st === 'ok') {
+            btn.className = "h-24 rounded-2xl border-2 border-[var(--success-border)] bg-[var(--success-bg)] p-2 text-sm font-bold text-[var(--success-text)] flex flex-col items-center justify-center cursor-pointer";
+            btn.innerHTML = `<span class="text-2xl">⭕</span><span class="truncate w-full text-center mt-1">${escapeHTML(it.left)}</span>`;
+          } else if (st === 'bad') {
+            btn.className = "h-24 rounded-2xl border-2 border-[var(--error-border)] bg-[var(--error-bg)] p-2 text-sm font-bold text-[var(--error-text)] flex flex-col items-center justify-center cursor-pointer";
+            btn.innerHTML = `<span class="text-2xl">❌</span><span class="truncate w-full text-center mt-1">${escapeHTML(it.left)}</span>`;
+          } else if (isOpen) {
+            btn.className = "h-24 rounded-2xl border-2 border-[var(--primary)] bg-[var(--card)] p-2 text-sm font-bold text-[var(--text)] flex flex-col items-center justify-center cursor-pointer";
+            btn.innerHTML = `<span class="text-2xl">📭</span><span class="truncate w-full text-center mt-1">${escapeHTML(it.left)}</span>`;
+          } else {
+            btn.className = "h-24 rounded-2xl border-2 border-[var(--amber-border)] bg-[var(--amber-bg)] hover:scale-105 p-2 flex flex-col items-center justify-center cursor-pointer active:scale-95 transition shadow-sm";
+            btn.innerHTML = `<span class="text-3xl">🎁</span><span class="text-base font-extrabold text-[var(--amber-text)] mt-1">#${idx + 1}</span>`;
+          }
           btn.onclick = () => {
             SoundFX.playOpen();
             opened.add(idx);
-            activeItem = it;
+            activeIdx = idx;
             revealed = false;
             draw();
           };
@@ -1751,7 +1812,22 @@
         });
 
         const revBtn = stage.querySelector('#box-reveal');
-        if (revBtn) revBtn.onclick = () => { SoundFX.playCorrect(); revealed = true; draw(); };
+        if (revBtn) revBtn.onclick = () => { SoundFX.playOpen(); revealed = true; draw(); };
+        const okBtn = stage.querySelector('#box-ok');
+        if (okBtn) okBtn.onclick = () => {
+          okCount++;
+          boxStatus[activeIdx] = 'ok';
+          SoundFX.playCorrect();
+          spawnConfetti(16);
+          draw();
+        };
+        const badBtn = stage.querySelector('#box-bad');
+        if (badBtn) badBtn.onclick = () => {
+          badCount++;
+          boxStatus[activeIdx] = 'bad';
+          SoundFX.playWrong();
+          draw();
+        };
       }
       draw();
     }
