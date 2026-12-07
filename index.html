@@ -92,37 +92,34 @@
           <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text)]">
             Puti-AI 學習遊樂園
           </h1>
-          <p class="text-sm sm:text-base text-[var(--muted)] mt-0.5">
-            暖心課堂小幫手・一份題庫一鍵玩遍 8 種互動遊戲 🌸
-          </p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
         <!-- Theme Picker -->
-        <select id="theme-select" onchange="applyTheme(this.value)" aria-label="選擇佈景主題"
+        <select id="theme-select" onchange="applyTheme(this.value)" aria-label="版色"
           class="px-3 py-2.5 rounded-xl text-sm font-bold border-2 border-[var(--border)] bg-[var(--card)] text-[var(--text)] hover:bg-[var(--card-hover)] cursor-pointer transition focus:outline-none">
-          <option value="warm">🌸 日式暖心</option>
-          <option value="matcha">🍵 京都抹茶</option>
-          <option value="ocean">🌊 晴空海風</option>
-          <option value="night">🌙 星空夜讀</option>
+          <option value="warm">🎨 版色：暖心</option>
+          <option value="matcha">🍵 版色：抹茶</option>
+          <option value="ocean">🌊 版色：海風</option>
+          <option value="night">🌙 版色：夜讀</option>
         </select>
 
         <button id="sound-toggle" onclick="toggleSound()"
           class="px-3.5 py-2.5 rounded-xl text-sm font-bold border-2 border-[var(--border)] bg-[var(--card)] text-[var(--text)] hover:bg-[var(--card-hover)] active:scale-95 transition cursor-pointer">
-          🔊 音效開
+          🔊 音效
         </button>
         <button id="tab-play" onclick="switchView('play')"
           class="px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition active:scale-95 cursor-pointer bg-[var(--primary)] text-[var(--primary-text)] shadow-sm">
-          🎮 遊樂園
+          🎮 遊戲
+        </button>
+        <button id="tab-guide" onclick="switchView('guide')"
+          class="px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition active:scale-95 cursor-pointer bg-[var(--card)] text-[var(--text)] border-2 border-[var(--border)] hover:bg-[var(--card-hover)]">
+          📖 教學
         </button>
         <button id="tab-bank" onclick="switchView('bank')"
           class="px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition active:scale-95 cursor-pointer bg-[var(--card)] text-[var(--text)] border-2 border-[var(--border)] hover:bg-[var(--card-hover)]">
           📝 題庫管理
-        </button>
-        <button id="tab-guide" onclick="switchView('guide')"
-          class="px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition active:scale-95 cursor-pointer bg-[var(--card)] text-[var(--text)] border-2 border-[var(--border)] hover:bg-[var(--card-hover)]">
-          📖 使用指南
         </button>
       </div>
     </header>
@@ -400,12 +397,10 @@
     </main>
 
     <!-- Footer Copyright -->
-    <footer class="pt-4 pb-6 border-t-2 border-[var(--border)] text-center text-xs sm:text-sm text-[var(--muted)] space-y-1">
+    <footer class="pt-4 pb-6 border-t-2 border-[var(--border)] text-center text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
       <div class="font-bold text-[var(--text)]">
-        © 2026 Puti-AI 學習遊樂園｜Puti-AI 教育互動分享 🌸
-      </div>
-      <div>
-        歡迎教師於課堂免費使用與非商業教育分享・<a href="https://gemini.google.com/customize/skills/d/1d62TsyLG0rkXwOhhL4_IyFRTenwc0xM_?usp=sharing" target="_blank" rel="noopener noreferrer" class="underline hover:text-[var(--primary)]">Gemini 出題技能</a>
+        屏東縣後庄國小黃朝榮老師作品，免費分享，歡迎擴散推廣，嚴禁商用與任何侵權、不尊重著作權的行為，更多 Puti-AI 教學工具
+        <a href="https://padlet.com/clongwh/puti_ai_tools" target="_blank" rel="noopener noreferrer" class="underline font-extrabold text-[var(--primary)] hover:opacity-80">點此前往</a>
       </div>
     </footer>
 
@@ -712,7 +707,7 @@
     function toggleSound() {
       soundEnabled = !soundEnabled;
       const btn = document.getElementById('sound-toggle');
-      btn.textContent = soundEnabled ? '🔊 音效開' : '🔇 靜音';
+      btn.textContent = soundEnabled ? '🔊 音效' : '🔇 靜音';
       if (soundEnabled) SoundFX.playClick();
     }
 
