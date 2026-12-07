@@ -120,6 +120,10 @@
           class="px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition active:scale-95 cursor-pointer bg-[var(--card)] text-[var(--text)] border-2 border-[var(--border)] hover:bg-[var(--card-hover)]">
           📝 題庫管理
         </button>
+        <button id="tab-guide" onclick="switchView('guide')"
+          class="px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition active:scale-95 cursor-pointer bg-[var(--card)] text-[var(--text)] border-2 border-[var(--border)] hover:bg-[var(--card-hover)]">
+          📖 使用指南
+        </button>
       </div>
     </header>
 
@@ -296,6 +300,114 @@
 
       </div>
     </main>
+
+    <!-- VIEW 3: USER GUIDE -->
+    <main id="view-guide" class="hidden space-y-5 animate-pop">
+      <!-- Section 1: Gemini Skill -->
+      <section class="wafu-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b-2 border-[var(--border)]">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-[var(--text)]">🤖 一、Gemini AI 自動生題技能（多模態）</h2>
+            <p class="text-sm sm:text-base text-[var(--muted)] mt-0.5">丟主題、課文、PDF 或課本拍照圖片，一秒生出遊樂園專用題庫！</p>
+          </div>
+          <a href="https://gemini.google.com/customize/skills/d/1d62TsyLG0rkXwOhhL4_IyFRTenwc0xM_?usp=sharing" target="_blank" rel="noopener noreferrer"
+            class="px-5 py-3 rounded-2xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-sm sm:text-base font-extrabold text-center shadow-sm transition active:scale-95 shrink-0">
+            ✨ 開啟並安裝 Gemini 出題技能 →
+          </a>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm sm:text-base">
+          <div class="p-4 rounded-2xl bg-[var(--card-alt)] border border-[var(--border)] space-y-1">
+            <div class="font-extrabold text-[var(--primary)]">步驟 1：安裝技能</div>
+            <p class="text-[var(--muted)]">點擊右上方按鈕開啟連結，將此技能加入你的 Gemini 帳號中。</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-[var(--card-alt)] border border-[var(--border)] space-y-1">
+            <div class="font-extrabold text-[var(--primary)]">步驟 2：丟入素材</div>
+            <p class="text-[var(--muted)]">在 Gemini 輸入主題（如「國小四年級昆蟲」），或直接上傳 <strong>PDF、課文、筆記照片</strong>。</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-[var(--card-alt)] border border-[var(--border)] space-y-1">
+            <div class="font-extrabold text-[var(--primary)]">步驟 3：複製開玩</div>
+            <p class="text-[var(--muted)]">複製 Gemini 產出的 JSON 程式碼，切到本網頁「<strong>📝 題庫管理</strong>」貼上即可開玩！</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2 & 3 & 4: Bank, Library, Cloud -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <section class="wafu-card rounded-3xl p-5 space-y-2.5">
+          <h3 class="text-lg font-extrabold text-[var(--text)]">📝 二、題庫管理與匯入</h3>
+          <ul class="text-sm sm:text-base text-[var(--muted)] space-y-1.5 list-disc pl-5">
+            <li><strong>JSON 匯入</strong>：點「⚡ 一鍵貼上並套用」，或按「🗑️ 清空」後 `Ctrl+V` 貼上即自動開玩。</li>
+            <li><strong>Excel / 純文字</strong>：直接從試算表複製兩欄貼上（或每行 `Apple, 蘋果`），一鍵轉換。</li>
+            <li><strong>視覺化編輯</strong>：可直接在左側表格新增、修改或刪除題目。</li>
+          </ul>
+        </section>
+
+        <section class="wafu-card rounded-3xl p-5 space-y-2.5">
+          <h3 class="text-lg font-extrabold text-[var(--text)]">💾 三、存到書櫃（多組記憶）</h3>
+          <ul class="text-sm sm:text-base text-[var(--muted)] space-y-1.5 list-disc pl-5">
+            <li>匯入題庫時會<strong>自動記憶</strong>到瀏覽器書櫃（最多 20 組），重整網頁也不會不見。</li>
+            <li>編輯完題目也可點上方「<strong>💾 存到書櫃</strong>」手動存檔，透過下拉選單隨時切換。</li>
+          </ul>
+        </section>
+
+        <section class="wafu-card rounded-3xl p-5 space-y-2.5">
+          <h3 class="text-lg font-extrabold text-[var(--text)]">☁️ 四、雲端共用題庫</h3>
+          <ul class="text-sm sm:text-base text-[var(--muted)] space-y-1.5 list-disc pl-5">
+            <li>點上方「<strong>☁️ 雲端題庫</strong>」即可瀏覽 Google Drive 共用資料夾內的所有題庫，點選直接玩。</li>
+            <li>老師也可以按「<strong>☁️ 上傳目前題庫到雲端</strong>」把題庫分享給其他老師！</li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- Section 5: 8 Games Guide -->
+      <section class="wafu-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <h2 class="text-xl sm:text-2xl font-extrabold text-[var(--text)]">🎮 五、8 種課堂互動遊戲玩法</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm sm:text-base">
+          <div class="p-4 rounded-2xl bg-[var(--card-alt)] border border-[var(--border)]">
+            <div class="font-extrabold text-[var(--text)]">❓ 選擇</div>
+            <p class="text-[var(--muted)] mt-1">經典四選一測驗，含進度條、即時對錯音效與總分結算。</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-[var(--card-alt)] border border-[var(--border)]">
+            <div class="font-extrabold text-[var(--text)]">🧩 連線</div>
+            <p class="text-[var(--muted)] mt-1">雙向自由配對！<strong>左排或右排先點都可以</strong>，配對成功立即消除。</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-[var(--card-alt)] border border-[var(--border)]">
+            <div class="font-extrabold text-[var(--text)]">🧠 翻牌</div>
+            <p class="text-[var(--muted)] mt-1">記憶翻牌配對，考驗專注力與單字／觀念對應，統計翻牌步數。</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-[var(--card-alt)] border border-[var(--border)]">
+            <div class="font-extrabold text-[var(--text)]">🎡 轉盤</div>
+            <p class="text-[var(--muted)] mt-1">課堂隨機抽題！揭曉答案後，老師可按「<strong>⭕ 答對 / ❌ 答錯</strong>」記分。</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-[var(--card-alt)] border border-[var(--border)]">
+            <div class="font-extrabold text-[var(--text)]">🎁 寶箱</div>
+            <p class="text-[var(--muted)] mt-1">學生挑號碼開寶箱搶答，老師可按「<strong>⭕ 答對 / ❌ 答錯</strong>」標記記分。</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-[var(--card-alt)] border border-[var(--border)]">
+            <div class="font-extrabold text-[var(--text)]">🔨 地鼠</div>
+            <p class="text-[var(--muted)] mt-1">限時打地鼠！看上方題目，打中正確答案的地鼠加分、打錯扣愛心。</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-[var(--card-alt)] border border-[var(--border)]">
+            <div class="font-extrabold text-[var(--text)]">🚀 炮臺</div>
+            <p class="text-[var(--muted)] mt-1">專為大屏低年級設計！按底部四色 <strong>①～④ 發射鈕</strong>（或鍵盤 1-4）雷射擊落。</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-[var(--card-alt)] border border-[var(--border)]">
+            <div class="font-extrabold text-[var(--text)]">🛸 射擊</div>
+            <p class="text-[var(--muted)] mt-1">底部滑動瞄準（或鍵盤 ← → ＋ 空白鍵），發射雷射光彈擊落無人機！</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer Copyright -->
+    <footer class="pt-4 pb-6 border-t-2 border-[var(--border)] text-center text-xs sm:text-sm text-[var(--muted)] space-y-1">
+      <div class="font-bold text-[var(--text)]">
+        © 2026 Puti-AI 學習遊樂園｜Puti-AI 教育互動分享 🌸
+      </div>
+      <div>
+        歡迎教師於課堂免費使用與非商業教育分享・<a href="https://gemini.google.com/customize/skills/d/1d62TsyLG0rkXwOhhL4_IyFRTenwc0xM_?usp=sharing" target="_blank" rel="noopener noreferrer" class="underline hover:text-[var(--primary)]">Gemini 出題技能</a>
+      </div>
+    </footer>
 
   </div>
 
@@ -728,18 +840,20 @@
       currentView = view;
       document.getElementById('view-play').classList.toggle('hidden', view !== 'play');
       document.getElementById('view-bank').classList.toggle('hidden', view !== 'bank');
+      document.getElementById('view-guide').classList.toggle('hidden', view !== 'guide');
 
-      const tabPlay = document.getElementById('tab-play');
-      const tabBank = document.getElementById('tab-bank');
+      const activeCls = "px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition active:scale-95 cursor-pointer bg-[var(--primary)] text-[var(--primary-text)] shadow-sm";
+      const idleCls = "px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition active:scale-95 cursor-pointer bg-[var(--card)] text-[var(--text)] border-2 border-[var(--border)] hover:bg-[var(--card-hover)]";
+
+      document.getElementById('tab-play').className = view === 'play' ? activeCls : idleCls;
+      document.getElementById('tab-bank').className = view === 'bank' ? activeCls : idleCls;
+      document.getElementById('tab-guide').className = view === 'guide' ? activeCls : idleCls;
+
       if (view === 'play') {
-        tabPlay.className = "px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition active:scale-95 cursor-pointer bg-[var(--primary)] text-[var(--primary-text)] shadow-sm";
-        tabBank.className = "px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition active:scale-95 cursor-pointer bg-[var(--card)] text-[var(--text)] border-2 border-[var(--border)] hover:bg-[var(--card-hover)]";
         selectGame(currentGame);
       } else {
         if (cleanupFn) { cleanupFn(); cleanupFn = null; }
-        tabBank.className = "px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition active:scale-95 cursor-pointer bg-[var(--primary)] text-[var(--primary-text)] shadow-sm";
-        tabPlay.className = "px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition active:scale-95 cursor-pointer bg-[var(--card)] text-[var(--text)] border-2 border-[var(--border)] hover:bg-[var(--card-hover)]";
-        renderBankEditor();
+        if (view === 'bank') renderBankEditor();
       }
     }
 
