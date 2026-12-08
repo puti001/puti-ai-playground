@@ -1,4 +1,5 @@
 const FOLDER_ID = '1ZC-6E-4lRL8iNNK9zSs5Tdfc103R74st';
+const UPLOAD_PIN = 'puti2026'; // 老師上傳密碼（可自行修改）
 
 function doGet(e) {
   try {
@@ -37,6 +38,17 @@ function doGet(e) {
 function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
+    if (!body || body.pin !== UPLOAD_PIN) {
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, error: '上傳密碼錯誤，僅限老師上傳題庫' }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    if (!body.content || !Array.isArray(body.content.items) || body.content.items.length < 2) {
+      return ContentService
+        .createTextOutput(JSON.stringify({ ok: false, error: '題庫格式不完整（至少需 2 題）' }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
     const fileName = (body.fileName || '未命名題庫.json').replace(/[\\/:*?"<>|]/g, '_');
     const jsonStr = JSON.stringify(body.content, null, 2);
     const folder = DriveApp.getFolderById(FOLDER_ID);

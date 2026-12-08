@@ -1134,6 +1134,11 @@
         status.textContent = '⚠️ 請先輸入 Apps Script 網址';
         return;
       }
+      let savedPin = '';
+      try { savedPin = sessionStorage.getItem('puti_teacher_pin') || ''; } catch (e) {}
+      const pin = prompt('🔒 請輸入「老師上傳密碼」才能上傳到共用雲端\n（學生端僅供讀取遊玩，無需密碼）：', savedPin);
+      if (pin === null) return;
+
       const title = (bank.title || '未命名題庫').trim();
       const fileName = title + '.json';
       status.textContent = '⏳ 上傳到雲端中...';
@@ -1141,14 +1146,20 @@
       try {
         const res = await fetch(url, {
           method: 'POST',
-          body: JSON.stringify({ fileName, content: bank })
+          body: JSON.stringify({ fileName, content: bank, pin: pin.trim() })
         });
         const data = await res.json();
         if (data.ok) {
           SoundFX.playCorrect();
-          try { sessionStorage.removeItem('puti_cloud_cache_' + url); } catch (e) {}
+          try {
+            sessionStorage.setItem('puti_teacher_pin', pin.trim());
+            sessionStorage.removeItem('puti_cloud_cache_' + url);
+          } catch (e) {}
           await fetchCloudList(`✅ 已成功上傳「${title}」到雲端！`, true);
         } else {
+          if (data.error && data.error.includes('密碼')) {
+            try { sessionStorage.removeItem('puti_teacher_pin'); } catch (e) {}
+          }
           throw new Error(data.error || '上傳失敗');
         }
       } catch (e) {
