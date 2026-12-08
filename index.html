@@ -315,7 +315,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm sm:text-base">
           <div class="p-4 rounded-2xl bg-[var(--card-alt)] border border-[var(--border)] space-y-1">
             <div class="font-extrabold text-[var(--primary)]">步驟 1：安裝技能</div>
-            <p class="text-[var(--muted)]">點擊右上方按鈕開啟連結，將此技能加入你的 Gemini 帳號中。</p>
+            <p class="text-[var(--muted)]">點擊右上方按鈕開啟連結（<strong>需先登入 Google 帳號</strong>），將此技能加入你的 Gemini 中。</p>
           </div>
           <div class="p-4 rounded-2xl bg-[var(--card-alt)] border border-[var(--border)] space-y-1">
             <div class="font-extrabold text-[var(--primary)]">步驟 2：丟入素材</div>
@@ -382,7 +382,7 @@
           </div>
           <div class="p-4 rounded-2xl bg-[var(--card-alt)] border border-[var(--border)]">
             <div class="font-extrabold text-[var(--text)]">🔨 地鼠</div>
-            <p class="text-[var(--muted)] mt-1">限時打地鼠！看上方題目，打中正確答案的地鼠加分、打錯扣愛心。</p>
+            <p class="text-[var(--muted)] mt-1">選項會定時換洞冒出！看上方題目，打中正確答案的地鼠加分、打錯扣愛心。</p>
           </div>
           <div class="p-4 rounded-2xl bg-[var(--card-alt)] border border-[var(--border)]">
             <div class="font-extrabold text-[var(--text)]">🚀 炮臺</div>
@@ -706,6 +706,7 @@
 
     function toggleSound() {
       soundEnabled = !soundEnabled;
+      try { localStorage.setItem('puti_sound', soundEnabled ? '1' : '0'); } catch (e) {}
       const btn = document.getElementById('sound-toggle');
       btn.textContent = soundEnabled ? '🔊 音效' : '🔇 靜音';
       if (soundEnabled) SoundFX.playClick();
@@ -768,19 +769,20 @@
     let currentView = 'play';
     let currentGame = 'quiz';
     let cleanupFn = null;
+    let gameSessionId = 0;
 
     function getNormalizedPairs() {
       if (bank.type === 'pairs') {
         return bank.items.map((it, idx) => ({
           id: idx,
-          left: String(it.term ?? ''),
-          right: String(it.match ?? '')
+          left: String(it.term ?? '').trim(),
+          right: String(it.match ?? '').trim()
         })).filter(x => x.left && x.right);
       } else {
         return bank.items.map((it, idx) => ({
           id: idx,
-          left: String(it.question ?? ''),
-          right: String(it.answer ?? '')
+          left: String(it.question ?? '').trim(),
+          right: String(it.answer ?? '').trim()
         })).filter(x => x.left && x.right);
       }
     }
@@ -788,24 +790,29 @@
     function getNormalizedQuiz() {
       if (bank.type === 'quiz') {
         return bank.items.map((it, idx) => {
-          const dist = Array.isArray(it.distractors) ? it.distractors : [];
-          const opts = shuffle([it.answer, ...dist.slice(0, 3)]);
+          const ans = String(it.answer ?? '').trim();
+          const dist = Array.isArray(it.distractors)
+            ? it.distractors.map(d => String(d ?? '').trim()).filter(Boolean)
+            : [];
+          const opts = shuffle([ans, ...dist.slice(0, 3)]);
           return {
             id: idx,
-            question: String(it.question ?? ''),
-            answer: String(it.answer ?? ''),
+            question: String(it.question ?? '').trim(),
+            answer: ans,
             options: opts
           };
         }).filter(x => x.question && x.answer);
       } else {
-        const allMatches = bank.items.map(x => String(x.match ?? '')).filter(Boolean);
+        const allMatches = bank.items.map(x => String(x.match ?? '').trim()).filter(Boolean);
         return bank.items.map((it, idx) => {
-          const others = shuffle(allMatches.filter(m => m !== it.match)).slice(0, 3);
-          const opts = shuffle([it.match, ...others]);
+          const ans = String(it.match ?? '').trim();
+          const term = String(it.term ?? '').trim();
+          const others = shuffle(allMatches.filter(m => m !== ans)).slice(0, 3);
+          const opts = shuffle([ans, ...others]);
           return {
             id: idx,
-            question: `「${it.term}」的意思是？`,
-            answer: String(it.match ?? ''),
+            question: `「${term}」的意思是？`,
+            answer: ans,
             options: opts
           };
         }).filter(x => x.question && x.answer);
@@ -847,6 +854,7 @@
       if (view === 'play') {
         selectGame(currentGame);
       } else {
+        gameSessionId++;
         if (cleanupFn) { cleanupFn(); cleanupFn = null; }
         if (view === 'bank') renderBankEditor();
       }
@@ -888,15 +896,35 @@
       if (delBtn) delBtn.classList.toggle('hidden', !activeBankKey.startsWith('saved:'));
     }
 
-    function saveBankToLibrary(bankObj, silent = false) {
+    function saveBankToLibrary(bankObj, silent = false, askOnConflict = false) {
       const list = getSavedBanks();
-      const title = (bankObj.title || '未命名題庫').trim();
+      let title = (bankObj.title || '未命名題庫').trim();
       const copy = JSON.parse(JSON.stringify(bankObj));
       copy.title = title;
 
       const existingIdx = list.findIndex(b => b.title === title);
       let targetIdx;
       if (existingIdx !== -1) {
+        if (askOnConflict) {
+          const same = JSON.stringify(list[existingIdx].items) === JSON.stringify(copy.items);
+          if (!same) {
+            const overwrite = confirm(`書櫃裡已經有一組「${title}」（${list[existingIdx].items.length} 題）。\n\n按「確定」覆蓋舊版；按「取消」另存為新副本。`);
+            if (!overwrite) {
+              let n = 2;
+              while (list.some(b => b.title === `${title} (${n})`)) n++;
+              copy.title = `${title} (${n})`;
+              bank.title = copy.title;
+              list.unshift(copy);
+              if (list.length > 20) list.pop();
+              targetIdx = 0;
+              setSavedBanks(list);
+              activeBankKey = `saved:${targetIdx}`;
+              try { localStorage.setItem('puti_last_bank', JSON.stringify(copy)); } catch (e) {}
+              refreshLibraryDropdown();
+              return;
+            }
+          }
+        }
         list[existingIdx] = copy;
         targetIdx = existingIdx;
       } else {
@@ -921,13 +949,16 @@
     }
 
     function saveCurrentToLibrary() {
-      saveBankToLibrary(bank, false);
+      saveBankToLibrary(bank, false, true);
     }
 
     function deleteCurrentFromLibrary() {
       if (!activeBankKey.startsWith('saved:')) return;
       const idx = Number(activeBankKey.split(':')[1]);
       const list = getSavedBanks();
+      const target = list[idx];
+      if (!target) return;
+      if (!confirm(`確定要從書櫃刪除「${target.title}」（${target.items.length} 題）嗎？\n刪除後無法復原。`)) return;
       list.splice(idx, 1);
       setSavedBanks(list);
       SoundFX.playClick();
@@ -1095,6 +1126,7 @@
     }
 
     function selectGame(mode) {
+      gameSessionId++;
       if (cleanupFn) { cleanupFn(); cleanupFn = null; }
       currentGame = mode;
 
@@ -1295,19 +1327,29 @@
         const parsed = JSON.parse(cleaned);
         if (!parsed || !Array.isArray(parsed.items)) throw new Error('缺少 items 陣列');
         if (parsed.type !== 'pairs' && parsed.type !== 'quiz') {
-          parsed.type = parsed.items[0]?.question ? 'quiz' : 'pairs';
+          parsed.type = parsed.items[0]?.question !== undefined ? 'quiz' : 'pairs';
         }
+        const validItems = parsed.items.filter(it => {
+          if (parsed.type === 'quiz') {
+            return String(it?.question ?? '').trim() && String(it?.answer ?? '').trim();
+          }
+          return String(it?.term ?? '').trim() && String(it?.match ?? '').trim();
+        });
+        if (validItems.length < 2) {
+          throw new Error(`有效題目不足 2 題（共 ${parsed.items.length} 筆，有效 ${validItems.length} 筆），請檢查題目與答案是否填寫完整`);
+        }
+        parsed.items = validItems;
         bank = parsed;
-        saveBankToLibrary(bank, true);
+        saveBankToLibrary(bank, true, true);
         SoundFX.playCorrect();
         updateBanner();
         renderBankEditor();
-        status.textContent = '✅ 匯入成功！';
+        status.textContent = `✅ 匯入成功（共 ${validItems.length} 題）！`;
         status.className = 'text-sm font-bold text-[var(--success-text)]';
         switchView('play');
       } catch (e) {
         SoundFX.playWrong();
-        status.textContent = '❌ 格式錯誤：' + e.message;
+        status.textContent = '❌ 匯入失敗：' + e.message;
         status.className = 'text-sm font-bold text-[var(--error-text)]';
       }
     }
@@ -1351,12 +1393,12 @@
       const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       if (lines.length < 2) {
         SoundFX.playWrong();
-        status.textContent = '❌ 請至少輸入 2 行題目';
+        status.textContent = '❌ 請至少輸入 2 行題目（若貼上被併成一行，請用換行分隔）';
         status.className = 'text-sm font-bold text-[var(--error-text)]';
         return;
       }
 
-      const parsedRows = lines.map(line => {
+      const rawRows = lines.map(line => {
         if (line.includes('\t')) return line.split('\t').map(s => s.trim());
         if (line.includes('|')) return line.split('|').map(s => s.trim());
         if (line.includes('｜')) return line.split('｜').map(s => s.trim());
@@ -1365,11 +1407,24 @@
         if (line.includes(':')) return line.split(':').map(s => s.trim());
         if (line.includes('：')) return line.split('：').map(s => s.trim());
         return [line];
-      }).filter(cols => cols.length >= 2 && cols[0] && cols[1]);
+      });
+
+      let parsedRows = rawRows.filter(cols => cols.length >= 2 && cols[0] && cols[1]);
+      const skippedCount = rawRows.length - parsedRows.length;
+
+      // Auto-skip common header row (e.g. "英文, 中文" or "題目, 答案")
+      if (parsedRows.length >= 3) {
+        const h0 = parsedRows[0][0].toLowerCase();
+        const h1 = parsedRows[0][1].toLowerCase();
+        const headerWords = ['英文', '中文', '題目', '答案', '詞彙', '解釋', 'term', 'match', 'question', 'answer'];
+        if (headerWords.includes(h0) && headerWords.includes(h1)) {
+          parsedRows = parsedRows.slice(1);
+        }
+      }
 
       if (parsedRows.length < 2) {
         SoundFX.playWrong();
-        status.textContent = '❌ 格式無法辨識，請確認每行有分隔符號（Tab / , / |）';
+        status.textContent = `❌ 有效題目不足 2 題（略過 ${skippedCount} 行格式不完整資料），請確認每行都有分隔符號`;
         status.className = 'text-sm font-bold text-[var(--error-text)]';
         return;
       }
@@ -1394,11 +1449,13 @@
         };
       }
 
-      saveBankToLibrary(bank, true);
+      saveBankToLibrary(bank, true, true);
       SoundFX.playCorrect();
       updateBanner();
       renderBankEditor();
-      status.textContent = `✅ 成功轉換 ${bank.items.length} 題！`;
+      status.textContent = skippedCount > 0
+        ? `✅ 已匯入 ${bank.items.length} 題（略過 ${skippedCount} 行不完整資料）`
+        : `✅ 成功轉換 ${bank.items.length} 題！`;
       status.className = 'text-sm font-bold text-[var(--success-text)]';
       switchView('play');
     }
@@ -1424,18 +1481,38 @@
     // GAME 1: QUIZ
     // ==========================================
     function renderQuizGame(stage) {
+      const mySession = gameSessionId;
       const questions = shuffle(getNormalizedQuiz());
       let idx = 0, score = 0, locked = false;
+      const wrongList = [];
 
       function draw() {
+        if (mySession !== gameSessionId) return;
         if (idx >= questions.length) {
           SoundFX.playWin();
           spawnConfetti(32);
+          const reviewHtml = wrongList.length > 0 ? `
+            <div class="w-full max-w-lg mx-auto text-left space-y-2 pt-2">
+              <div class="text-sm font-extrabold text-[var(--error-text)]">📝 錯題回顧（${wrongList.length} 題）：</div>
+              <div class="max-h-48 overflow-y-auto space-y-2 pr-1">
+                ${wrongList.map(w => `
+                  <div class="p-3 rounded-xl bg-[var(--card-alt)] border border-[var(--border)] text-sm">
+                    <div class="font-bold text-[var(--text)]">${escapeHTML(w.question)}</div>
+                    <div class="text-xs mt-1">
+                      <span class="text-[var(--error-text)]">你的答案：${escapeHTML(w.picked)}</span> ｜
+                      <span class="text-[var(--success-text)] font-bold">正解：${escapeHTML(w.answer)}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>` : `<p class="text-base font-bold text-[var(--success-text)]">💯 全部答對，太厲害了！</p>`;
+
           stage.innerHTML = `
-            <div class="m-auto text-center space-y-5 animate-pop py-6">
+            <div class="m-auto text-center space-y-4 animate-pop py-4 w-full">
               <div class="text-6xl">🏆</div>
               <h3 class="text-2xl sm:text-3xl font-extrabold">太棒了，測驗完成！</h3>
               <p class="text-lg text-[var(--muted)]">總得分：<span class="font-extrabold text-[var(--primary)] text-2xl">${score} / ${questions.length}</span></p>
+              ${reviewHtml}
               <button onclick="SoundFX.playClick(); selectGame('quiz')" class="px-7 py-3.5 rounded-2xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-base font-bold active:scale-95 cursor-pointer shadow-sm">再玩一次</button>
             </div>`;
           return;
@@ -1443,7 +1520,7 @@
         const q = questions[idx];
         const pct = Math.round((idx / questions.length) * 100);
         stage.innerHTML = `
-          <div class="space-y-6 animate-pop">
+          <div class="space-y-5 animate-pop">
             <div class="flex items-center justify-between text-base font-bold text-[var(--muted)]">
               <span>第 ${idx + 1} / ${questions.length} 題</span>
               <span>得分：<strong class="text-[var(--primary)] text-xl">${score}</strong></span>
@@ -1454,10 +1531,12 @@
             <div class="py-5 px-4 rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--border)] text-center">
               <h2 class="text-2xl sm:text-3xl font-extrabold leading-snug text-[var(--text)]">${escapeHTML(q.question)}</h2>
             </div>
+            <div id="quiz-feedback" class="hidden text-center py-2 px-4 rounded-xl text-base font-extrabold"></div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5" id="quiz-opts"></div>
           </div>`;
 
         const optsEl = stage.querySelector('#quiz-opts');
+        const fbEl = stage.querySelector('#quiz-feedback');
         q.options.forEach(opt => {
           const btn = document.createElement('button');
           btn.className = "p-5 rounded-2xl border-2 border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] hover:bg-[var(--card-alt)] text-[var(--text)] text-lg sm:text-xl font-bold text-left transition active:scale-95 cursor-pointer";
@@ -1470,16 +1549,24 @@
               score++;
               SoundFX.playCorrect();
               btn.className = "p-5 rounded-2xl border-2 border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success-text)] text-lg sm:text-xl font-bold text-left animate-pop";
+              fbEl.textContent = '⭕ 答對了！';
+              fbEl.className = "text-center py-2 px-4 rounded-xl text-base font-extrabold bg-[var(--success-bg)] text-[var(--success-text)] animate-pop";
             } else {
               SoundFX.playWrong();
+              wrongList.push({ question: q.question, picked: opt, answer: q.answer });
               btn.className = "p-5 rounded-2xl border-2 border-[var(--error-border)] bg-[var(--error-bg)] text-[var(--error-text)] text-lg sm:text-xl font-bold text-left animate-shake";
+              fbEl.textContent = `❌ 答錯了！正確答案是：${q.answer}`;
+              fbEl.className = "text-center py-2 px-4 rounded-xl text-base font-extrabold bg-[var(--error-bg)] text-[var(--error-text)] animate-pop";
               Array.from(optsEl.children).forEach(b => {
                 if (b.textContent === q.answer) {
                   b.className = "p-5 rounded-2xl border-2 border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success-text)] text-lg sm:text-xl font-bold text-left";
                 }
               });
             }
-            setTimeout(() => { idx++; locked = false; draw(); }, 900);
+            setTimeout(() => {
+              if (mySession !== gameSessionId) return;
+              idx++; locked = false; draw();
+            }, correct ? 900 : 1400);
           };
           optsEl.appendChild(btn);
         });
@@ -1488,31 +1575,39 @@
     }
 
     // ==========================================
-    // GAME 2: MATCH UP (兩側皆可先選)
+    // GAME 2: MATCH UP (兩側皆可先選，支援重複答案)
     // ==========================================
     function renderMatchGame(stage) {
+      const mySession = gameSessionId;
       const pairs = getNormalizedPairs().slice(0, 8);
-      const leftList = shuffle(pairs.map(p => ({ id: p.id, text: p.left })));
+      const leftList = shuffle(pairs.map(p => ({ id: p.id, text: p.left, right: p.right })));
       const rightList = shuffle(pairs.map(p => ({ id: p.id, text: p.right })));
       let selLeft = null;
       let selRight = null;
       let locked = false;
-      const matched = new Set();
+      let statusMsg = '💡 左排或右排都可以先點選配對喔！';
+      const matchedLeft = new Set();
+      const matchedRight = new Set();
       let errors = 0;
 
       function checkPair(lBtns, rBtns) {
         if (selLeft === null || selRight === null) return;
         locked = true;
-        if (selLeft === selRight) {
+        const lItem = leftList.find(x => x.id === selLeft);
+        const rItem = rightList.find(x => x.id === selRight);
+        if (lItem && rItem && (lItem.id === rItem.id || lItem.right === rItem.text)) {
           SoundFX.playCorrect();
-          matched.add(selLeft);
+          matchedLeft.add(lItem.id);
+          matchedRight.add(rItem.id);
           selLeft = null;
           selRight = null;
           locked = false;
+          statusMsg = '⭕ 配對成功！';
           draw();
         } else {
           SoundFX.playWrong();
           errors++;
+          statusMsg = '❌ 配對不正確，再試試看！';
           const badL = lBtns.find(b => Number(b.dataset.id) === selLeft);
           const badR = rBtns.find(b => Number(b.dataset.id) === selRight);
           if (badL) {
@@ -1522,16 +1617,18 @@
             badR.className = "w-full p-4 rounded-2xl border-2 border-[var(--error-border)] bg-[var(--error-bg)] text-[var(--error-text)] text-base sm:text-lg font-bold text-left animate-shake";
           }
           setTimeout(() => {
+            if (mySession !== gameSessionId) return;
             selLeft = null;
             selRight = null;
             locked = false;
             draw();
-          }, 420);
+          }, 480);
         }
       }
 
       function draw() {
-        if (matched.size === pairs.length) {
+        if (mySession !== gameSessionId) return;
+        if (matchedLeft.size === pairs.length) {
           SoundFX.playWin();
           spawnConfetti(32);
           stage.innerHTML = `
@@ -1546,8 +1643,8 @@
         stage.innerHTML = `
           <div class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-bold text-[var(--muted)]">
-              <span>💡 左排或右排都可以先點選配對喔！</span>
-              <span>進度：<strong class="text-[var(--secondary)]">${matched.size} / ${pairs.length}</strong></span>
+              <span>${statusMsg}</span>
+              <span>進度：<strong class="text-[var(--secondary)]">${matchedLeft.size} / ${pairs.length}</strong></span>
             </div>
             <div class="grid grid-cols-2 gap-3 sm:gap-6">
               <div class="space-y-3" id="match-left"></div>
@@ -1561,7 +1658,7 @@
         const rBtns = [];
 
         leftList.forEach(item => {
-          const isMatched = matched.has(item.id);
+          const isMatched = matchedLeft.has(item.id);
           const isSel = selLeft === item.id;
           const btn = document.createElement('button');
           btn.dataset.id = item.id;
@@ -1584,7 +1681,7 @@
         });
 
         rightList.forEach(item => {
-          const isMatched = matched.has(item.id);
+          const isMatched = matchedRight.has(item.id);
           const isSel = selRight === item.id;
           const btn = document.createElement('button');
           btn.dataset.id = item.id;
@@ -1791,6 +1888,8 @@
         const rev = box.querySelector('#reveal-btn');
         if (rev) rev.onclick = () => { SoundFX.playOpen(); showAnswer = true; renderResult(); };
         box.querySelector('#wheel-ok').onclick = () => {
+          if (judged === 'ok') return;
+          if (judged === 'bad') badCount--;
           okCount++;
           judged = 'ok';
           SoundFX.playCorrect();
@@ -1799,6 +1898,8 @@
           renderResult();
         };
         box.querySelector('#wheel-bad').onclick = () => {
+          if (judged === 'bad') return;
+          if (judged === 'ok') okCount--;
           badCount++;
           judged = 'bad';
           SoundFX.playWrong();
@@ -1924,6 +2025,8 @@
         if (revBtn) revBtn.onclick = () => { SoundFX.playOpen(); revealed = true; draw(); };
         const okBtn = stage.querySelector('#box-ok');
         if (okBtn) okBtn.onclick = () => {
+          if (boxStatus[activeIdx] === 'ok') return;
+          if (boxStatus[activeIdx] === 'bad') badCount--;
           okCount++;
           boxStatus[activeIdx] = 'ok';
           SoundFX.playCorrect();
@@ -1932,6 +2035,8 @@
         };
         const badBtn = stage.querySelector('#box-bad');
         if (badBtn) badBtn.onclick = () => {
+          if (boxStatus[activeIdx] === 'bad') return;
+          if (boxStatus[activeIdx] === 'ok') okCount--;
           badCount++;
           boxStatus[activeIdx] = 'bad';
           SoundFX.playWrong();
@@ -2031,6 +2136,7 @@
     // GAME 7: ANTI-AIRCRAFT TURRET (🚀 防空砲台)
     // ==========================================
     function renderTurretGame(stage) {
+      const mySession = gameSessionId;
       const questions = shuffle(getNormalizedQuiz());
       const badges = ['①', '②', '③', '④'];
       let qIdx = 0, score = 0, lives = 3, locked = false;
@@ -2038,7 +2144,7 @@
       let targets = [];
 
       function onKey(e) {
-        if (locked) return;
+        if (locked || mySession !== gameSessionId) return;
         const idx = ['1', '2', '3', '4'].indexOf(e.key);
         if (idx !== -1 && targets[idx]) {
           fireAtTarget(targets[idx]);
@@ -2047,6 +2153,7 @@
       window.addEventListener('keydown', onKey);
 
       function initQuestion() {
+        if (mySession !== gameSessionId) return;
         if (lives <= 0 || qIdx >= questions.length) {
           if (rafId) cancelAnimationFrame(rafId);
           window.removeEventListener('keydown', onKey);
@@ -2073,13 +2180,13 @@
           <div class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 text-base font-bold">
               <span>${'❤️'.repeat(lives)}${'🤍'.repeat(3 - lives)}</span>
-              <span class="text-[var(--muted)]">第 ${qIdx + 1}/${questions.length} 題 ｜ 分數：<strong class="text-[var(--primary)] text-xl">${score}</strong></span>
+              <span class="text-[var(--muted)]">第 ${qIdx + 1}/${questions.length} 題 ｜ 分數：<strong id="turret-score" class="text-[var(--primary)] text-xl">${score}</strong></span>
             </div>
             <div class="p-3.5 rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--primary)] text-center">
               <div class="text-xs sm:text-sm font-bold text-[var(--muted)]">🚀 按下方「① ② ③ ④ 發射鈕」（或鍵盤 1～4）擊落正確答案！</div>
               <div class="text-xl sm:text-2xl font-extrabold mt-0.5 text-[var(--text)]">${escapeHTML(q.question)}</div>
             </div>
-            <div id="turret-sky" class="relative h-[240px] sm:h-[270px] rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--border)] overflow-hidden select-none">
+            <div id="turret-sky" class="relative h-[250px] sm:h-[280px] rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--border)] overflow-hidden select-none">
               <div id="turret-targets" class="absolute inset-0"></div>
               <div id="turret-missiles" class="absolute inset-0 pointer-events-none"></div>
               <!-- Rotating Anti-Aircraft Turret -->
@@ -2115,19 +2222,21 @@
 
         const slotColors = ['#E05A47', '#2E86AB', '#3E8E5E', '#8B5CF6'];
         const w = sky.clientWidth || 600;
+        const halfW = w / 2;
         targets = opts.map((opt, i) => {
           const col = i % 2;
           const row = Math.floor(i / 2);
-          const x = Math.max(12, Math.min(w - 165, (w * (0.24 + col * 0.5)) - 70));
-          const y = 16 + row * 84;
-          const vx = (Math.random() > 0.5 ? 1 : -1) * (0.55 + Math.random() * 0.45);
-          const vy = (Math.random() > 0.5 ? 1 : -1) * (0.3 + Math.random() * 0.35);
+          const minX = col === 0 ? 8 : halfW + 4;
+          const x = minX + 10;
+          const y = row === 0 ? 14 : 104;
+          const vx = (Math.random() > 0.5 ? 1 : -1) * (0.45 + Math.random() * 0.35);
+          const vy = (Math.random() > 0.5 ? 1 : -1) * (0.25 + Math.random() * 0.25);
           const c = slotColors[i % slotColors.length];
 
           const el = document.createElement('button');
-          el.className = "absolute px-4 py-2.5 rounded-2xl border-2 bg-[var(--card)] text-[var(--text)] text-base sm:text-lg font-extrabold shadow-sm cursor-pointer flex items-center gap-2 whitespace-nowrap";
+          el.className = "absolute px-3 py-2 rounded-2xl border-2 bg-[var(--card)] text-[var(--text)] text-sm sm:text-base font-extrabold shadow-sm cursor-pointer flex items-center gap-1.5 max-w-[44vw] sm:max-w-[230px] whitespace-normal text-left leading-tight";
           el.style.borderColor = c;
-          el.innerHTML = `<span class="px-2.5 py-0.5 rounded-lg text-white text-sm font-black" style="background-color:${c}">${badges[i]}</span><span>${escapeHTML(opt)}</span>`;
+          el.innerHTML = `<span class="px-2 py-0.5 rounded-lg text-white text-xs sm:text-sm font-black shrink-0" style="background-color:${c}">${badges[i]}</span><span class="break-words">${escapeHTML(opt)}</span>`;
           el.style.left = x + 'px';
           el.style.top = y + 'px';
 
@@ -2147,9 +2256,8 @@
           return tObj;
         });
 
-        window.fireAtTarget = fireAtTarget;
         function fireAtTarget(tObj) {
-          if (locked) return;
+          if (locked || mySession !== gameSessionId) return;
           SoundFX.playLaser();
 
           const { sx, sy, tx, ty } = aimAt(tObj);
@@ -2169,15 +2277,21 @@
             { left: (tx - 7) + 'px', top: (ty - 7) + 'px', transform: 'scale(1.6)' }
           ], { duration: 150, easing: 'ease-out' }).onfinish = () => {
             mEl.remove();
+            if (mySession !== gameSessionId) return;
             if (tObj.opt === q.answer) {
               locked = true;
               SoundFX.playExplosion();
               spawnHitEffect(missilesEl, tx, ty, true);
               score += 10;
+              const scoreEl = stage.querySelector('#turret-score');
+              if (scoreEl) scoreEl.textContent = score;
               tObj.el.style.transform = 'scale(1.25)';
               tObj.el.style.opacity = '0';
               tObj.el.style.transition = 'all 0.28s ease-out';
-              setTimeout(() => { qIdx++; locked = false; initQuestion(); }, 580);
+              setTimeout(() => {
+                if (mySession !== gameSessionId) return;
+                qIdx++; locked = false; initQuestion();
+              }, 580);
             } else {
               SoundFX.playDeflect();
               spawnHitEffect(missilesEl, tx, ty, false);
@@ -2186,6 +2300,7 @@
               tObj.el.style.borderColor = 'var(--error-border)';
               tObj.el.style.backgroundColor = 'var(--error-bg)';
               setTimeout(() => {
+                if (mySession !== gameSessionId) return;
                 if (lives <= 0) initQuestion();
                 else {
                   const hearts = stage.querySelector('.flex.items-center.justify-between span');
@@ -2198,18 +2313,28 @@
 
         if (rafId) cancelAnimationFrame(rafId);
         function loop() {
+          if (mySession !== gameSessionId) return;
           const aw = sky.clientWidth || 600;
           const ah = sky.clientHeight || 260;
+          const hW = aw / 2;
+          const midY = Math.floor((ah - 56) / 2);
           targets.forEach(t => {
             if (locked) return;
-            const tw = t.el.offsetWidth || 130;
-            const th = t.el.offsetHeight || 48;
+            const tw = t.el.offsetWidth || 120;
+            const th = t.el.offsetHeight || 44;
+            const col = t.idx % 2;
+            const row = Math.floor(t.idx / 2);
+            const minX = col === 0 ? 8 : hW + 4;
+            const maxX = Math.max(minX, (col === 0 ? hW - 4 : aw - 8) - tw);
+            const minY = row === 0 ? 8 : midY + 4;
+            const maxY = Math.max(minY, (row === 0 ? midY - 4 : ah - 58) - th);
+
             t.x += t.vx;
             t.y += t.vy;
-            if (t.x <= 8) { t.x = 8; t.vx = Math.abs(t.vx); }
-            if (t.x + tw >= aw - 8) { t.x = aw - tw - 8; t.vx = -Math.abs(t.vx); }
-            if (t.y <= 8) { t.y = 8; t.vy = Math.abs(t.vy); }
-            if (t.y + th >= ah - 58) { t.y = ah - th - 58; t.vy = -Math.abs(t.vy); }
+            if (t.x <= minX) { t.x = minX; t.vx = Math.abs(t.vx); }
+            if (t.x >= maxX) { t.x = maxX; t.vx = -Math.abs(t.vx); }
+            if (t.y <= minY) { t.y = minY; t.vy = Math.abs(t.vy); }
+            if (t.y >= maxY) { t.y = maxY; t.vy = -Math.abs(t.vy); }
             t.el.style.left = t.x + 'px';
             t.el.style.top = t.y + 'px';
           });
@@ -2321,7 +2446,7 @@
           <div class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 text-base font-bold">
               <span>${'❤️'.repeat(lives)}${'🤍'.repeat(3 - lives)}</span>
-              <span class="text-[var(--muted)]">第 ${qIdx + 1}/${questions.length} 題 ｜ 分數：<strong class="text-[var(--primary)] text-xl">${score}</strong></span>
+              <span class="text-[var(--muted)]">第 ${qIdx + 1}/${questions.length} 題 ｜ 分數：<strong id="drone-score" class="text-[var(--primary)] text-xl">${score}</strong></span>
             </div>
             <div class="p-3.5 rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--primary)] text-center">
               <div class="text-xs sm:text-sm font-bold text-[var(--muted)]">🛸 在下方滑動對準無人機，再按「🔥 發射！」（或方向鍵＋空白鍵）</div>
@@ -2366,21 +2491,23 @@
 
         const sw = sky.clientWidth || 600;
         drones = opts.map((opt, i) => {
-          const x = Math.max(12, Math.min(sw - 155, Math.random() * (sw - 170)));
-          const y = 12 + i * 48;
+          const x = Math.max(12, Math.min(sw - 165, Math.random() * (sw - 180)));
+          const y = 10 + i * 48;
           const vx = (i % 2 === 0 ? 1 : -1) * (0.85 + Math.random() * 0.55);
 
           const el = document.createElement('div');
-          el.className = "absolute px-3.5 py-1.5 rounded-2xl border-2 border-[var(--amber-border)] bg-[var(--card)] text-[var(--text)] text-base sm:text-lg font-extrabold shadow-sm flex items-center gap-1.5 whitespace-nowrap";
-          el.innerHTML = `<span>🛸</span><span>${escapeHTML(opt)}</span>`;
+          el.className = "absolute px-3 py-1.5 rounded-2xl border-2 border-[var(--amber-border)] bg-[var(--card)] text-[var(--text)] text-sm sm:text-base font-extrabold shadow-sm flex items-center gap-1.5 max-w-[46vw] sm:max-w-[240px] whitespace-normal text-left leading-tight";
+          el.innerHTML = `<span class="shrink-0">🛸</span><span class="break-words">${escapeHTML(opt)}</span>`;
           el.style.left = x + 'px';
           el.style.top = y + 'px';
           listEl.appendChild(el);
           return { opt, x, y, vx, el };
         });
 
+        const mySession = gameSessionId;
         if (rafId) cancelAnimationFrame(rafId);
         function loop() {
+          if (mySession !== gameSessionId) return;
           const aw = sky.clientWidth || 600;
 
           if (!locked) {
@@ -2427,10 +2554,15 @@
                   SoundFX.playExplosion();
                   spawnHitEffect(shotsEl, hitX, hitY, true);
                   score += 10;
+                  const scoreEl = stage.querySelector('#drone-score');
+                  if (scoreEl) scoreEl.textContent = score;
                   d.el.style.transform = 'scale(1.25)';
                   d.el.style.opacity = '0';
                   d.el.style.transition = 'all 0.28s ease-out';
-                  setTimeout(() => { qIdx++; locked = false; initQuestion(); }, 580);
+                  setTimeout(() => {
+                    if (mySession !== gameSessionId) return;
+                    qIdx++; locked = false; initQuestion();
+                  }, 580);
                 } else {
                   SoundFX.playDeflect();
                   spawnHitEffect(shotsEl, hitX, hitY, false);
@@ -2439,6 +2571,7 @@
                   d.el.style.borderColor = 'var(--error-border)';
                   d.el.style.backgroundColor = 'var(--error-bg)';
                   setTimeout(() => {
+                    if (mySession !== gameSessionId) return;
                     if (lives <= 0) initQuestion();
                     else {
                       const hearts = stage.querySelector('.flex.items-center.justify-between span');
@@ -2474,6 +2607,13 @@
       try {
         const savedTheme = localStorage.getItem('puti_theme');
         if (savedTheme && THEMES[savedTheme]) applyTheme(savedTheme, true);
+
+        const savedSound = localStorage.getItem('puti_sound');
+        if (savedSound === '0') {
+          soundEnabled = false;
+          const sBtn = document.getElementById('sound-toggle');
+          if (sBtn) sBtn.textContent = '🔇 靜音';
+        }
 
         const params = new URLSearchParams(window.location.search);
         const remoteUrl = params.get('bank');
