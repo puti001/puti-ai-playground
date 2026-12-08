@@ -351,7 +351,8 @@
           <h3 class="text-lg font-extrabold text-[var(--text)]">☁️ 四、雲端共用題庫</h3>
           <ul class="text-sm sm:text-base text-[var(--muted)] space-y-1.5 list-disc pl-5">
             <li>點上方「<strong>☁️ 雲端題庫</strong>」即可瀏覽共用資料夾內的所有題庫，點選直接玩。</li>
-            <li>上傳分享時，標題建議統一命名為「<strong>版本-科目-年級-學期-主題</strong>」（如：<code class="px-1 rounded bg-[var(--card-alt)]">康軒-自然-五-上-太陽與四季</code>），方便全國老師搜尋共用！</li>
+            <li>標題建議命名為「<strong>版本-科目-年級-學期-主題</strong>」（如：<code class="px-1 rounded bg-[var(--card-alt)]">康軒-自然-五-上-太陽</code>）。</li>
+            <li><strong>⚠️ 公開共用提醒</strong>：雲端資料夾為公開分享空間，請勿上傳隱私資料；同名檔案會直接更新覆蓋，建議可加上作者署名（如 <code class="px-1 rounded bg-[var(--card-alt)]">_王老師</code>）。</li>
           </ul>
         </section>
       </div>
@@ -430,7 +431,7 @@
 
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap gap-2">
-          <button onclick="fetchCloudList()" class="px-3.5 py-2 rounded-xl border-2 border-[var(--border)] bg-[var(--card-alt)] hover:bg-[var(--card-hover)] text-sm font-bold cursor-pointer">
+          <button onclick="fetchCloudList(null, true)" class="px-3.5 py-2 rounded-xl border-2 border-[var(--border)] bg-[var(--card-alt)] hover:bg-[var(--card-hover)] text-sm font-bold cursor-pointer">
             🔄 重新整理清單
           </button>
           <button onclick="uploadCurrentToCloud()" class="px-3.5 py-2 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-sm font-bold cursor-pointer">
@@ -438,6 +439,10 @@
           </button>
         </div>
         <span id="cloud-status" class="text-xs sm:text-sm font-bold text-[var(--muted)]">尚未連線</span>
+      </div>
+
+      <div class="px-3 py-2 rounded-xl bg-[var(--amber-bg)] border border-[var(--amber-border)] text-xs text-[var(--amber-text)] font-bold">
+        ⚠️ 此為公開共用雲端空間，請勿上傳隱私資料；同名檔案會覆蓋舊檔，建議標題加上署名（如 <code class="px-1 rounded bg-[var(--card)]">_王老師</code>）。
       </div>
 
       <div id="cloud-list" class="flex-1 min-h-[180px] max-h-[300px] overflow-y-auto space-y-2 p-2 rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--border)]">
@@ -1032,7 +1037,35 @@
       fetchCloudList();
     }
 
-    async function fetchCloudList() {
+    function renderCloudItems(url, files, statusMsg) {
+      const status = document.getElementById('cloud-status');
+      const listEl = document.getElementById('cloud-list');
+      if (files.length === 0) {
+        status.textContent = statusMsg || '📂 雲端資料夾目前沒有 .json 題庫';
+        listEl.innerHTML = `<div class="text-center text-sm text-[var(--muted)] py-10">目前沒有檔案，可以點上方「☁️ 上傳目前題庫到雲端」新增！</div>`;
+        return;
+      }
+      status.textContent = statusMsg || `✅ 找到 ${files.length} 份雲端題庫`;
+      status.className = 'text-xs sm:text-sm font-bold text-[var(--success-text)]';
+      listEl.innerHTML = '';
+      files.forEach(f => {
+        const row = document.createElement('div');
+        row.className = "flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition";
+        row.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-sm sm:text-base font-extrabold text-[var(--text)] truncate">📄 ${escapeHTML(f.name.replace(/\.json$/i, ''))}</div>
+            <div class="text-xs text-[var(--muted)]">更新時間：${escapeHTML(f.updated || '')}</div>
+          </div>
+          <button class="px-4 py-2 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-xs sm:text-sm font-bold cursor-pointer shrink-0 active:scale-95 transition">
+            載入遊玩 →
+          </button>
+        `;
+        row.querySelector('button').onclick = () => loadCloudFile(url, f.id);
+        listEl.appendChild(row);
+      });
+    }
+
+    async function fetchCloudList(customStatusMsg = null, forceRefresh = false) {
       const url = document.getElementById('cloud-api-url').value.trim() || getCloudUrl();
       const status = document.getElementById('cloud-status');
       const listEl = document.getElementById('cloud-list');
@@ -1040,37 +1073,28 @@
         status.textContent = '⚠️ 請先輸入 Apps Script 網址';
         return;
       }
-      status.textContent = '⏳ 讀取雲端清單中...';
+      if (!forceRefresh && !customStatusMsg) {
+        try {
+          const cached = sessionStorage.getItem('puti_cloud_cache_' + url);
+          if (cached) {
+            renderCloudItems(url, JSON.parse(cached), null);
+            return;
+          }
+        } catch (e) {}
+      }
+      status.textContent = customStatusMsg || '⏳ 讀取雲端清單中（約需數秒）...';
+      status.className = 'text-xs sm:text-sm font-bold text-[var(--muted)]';
       listEl.innerHTML = `<div class="text-center text-sm text-[var(--muted)] py-10">載入中...</div>`;
       try {
         const res = await fetch(url);
         const data = await res.json();
         if (data.error) throw new Error(data.error);
         const files = data.files || [];
-        if (files.length === 0) {
-          status.textContent = '📂 雲端資料夾目前沒有 .json 題庫';
-          listEl.innerHTML = `<div class="text-center text-sm text-[var(--muted)] py-10">目前沒有檔案，可以點上方「☁️ 上傳目前題庫到雲端」新增！</div>`;
-          return;
-        }
-        status.textContent = `✅ 找到 ${files.length} 份雲端題庫`;
-        listEl.innerHTML = '';
-        files.forEach(f => {
-          const row = document.createElement('div');
-          row.className = "flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition";
-          row.innerHTML = `
-            <div class="min-w-0">
-              <div class="text-sm sm:text-base font-extrabold text-[var(--text)] truncate">📄 ${escapeHTML(f.name.replace(/\.json$/i, ''))}</div>
-              <div class="text-xs text-[var(--muted)]">更新時間：${escapeHTML(f.updated || '')}</div>
-            </div>
-            <button class="px-4 py-2 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-xs sm:text-sm font-bold cursor-pointer shrink-0 active:scale-95 transition">
-              載入遊玩 →
-            </button>
-          `;
-          row.querySelector('button').onclick = () => loadCloudFile(url, f.id);
-          listEl.appendChild(row);
-        });
+        try { sessionStorage.setItem('puti_cloud_cache_' + url, JSON.stringify(files)); } catch (e) {}
+        renderCloudItems(url, files, customStatusMsg);
       } catch (e) {
         status.textContent = '❌ 連線失敗，請確認網址與權限設為「任何人」';
+        status.className = 'text-xs sm:text-sm font-bold text-[var(--error-text)]';
         listEl.innerHTML = `<div class="text-center text-sm text-[var(--error-text)] py-8">無法讀取雲端資料：${escapeHTML(e.message)}</div>`;
       }
     }
@@ -1079,9 +1103,17 @@
       const status = document.getElementById('cloud-status');
       status.textContent = '⏳ 下載題庫中...';
       try {
-        const sep = baseUrl.includes('?') ? '&' : '?';
-        const res = await fetch(`${baseUrl}${sep}id=${encodeURIComponent(fileId)}`);
-        const parsed = await res.json();
+        let parsed = null;
+        try {
+          const cached = sessionStorage.getItem('puti_cloud_file_' + fileId);
+          if (cached) parsed = JSON.parse(cached);
+        } catch (e) {}
+        if (!parsed) {
+          const sep = baseUrl.includes('?') ? '&' : '?';
+          const res = await fetch(`${baseUrl}${sep}id=${encodeURIComponent(fileId)}`);
+          parsed = await res.json();
+          try { sessionStorage.setItem('puti_cloud_file_' + fileId, JSON.stringify(parsed)); } catch (e) {}
+        }
         if (!parsed || !Array.isArray(parsed.items)) throw new Error('題庫格式不正確');
         bank = parsed;
         saveBankToLibrary(bank, true);
@@ -1102,26 +1134,27 @@
         status.textContent = '⚠️ 請先輸入 Apps Script 網址';
         return;
       }
+      const title = (bank.title || '未命名題庫').trim();
+      const fileName = title + '.json';
       status.textContent = '⏳ 上傳到雲端中...';
+      status.className = 'text-xs sm:text-sm font-bold text-[var(--muted)]';
       try {
         const res = await fetch(url, {
           method: 'POST',
-          body: JSON.stringify({
-            fileName: (bank.title || '未命名題庫') + '.json',
-            content: bank
-          })
+          body: JSON.stringify({ fileName, content: bank })
         });
         const data = await res.json();
         if (data.ok) {
           SoundFX.playCorrect();
-          status.textContent = '✅ 已成功上傳到雲端資料夾！';
-          fetchCloudList();
+          try { sessionStorage.removeItem('puti_cloud_cache_' + url); } catch (e) {}
+          await fetchCloudList(`✅ 已成功上傳「${title}」到雲端！`, true);
         } else {
           throw new Error(data.error || '上傳失敗');
         }
       } catch (e) {
         SoundFX.playWrong();
         status.textContent = '❌ 上傳失敗：' + e.message;
+        status.className = 'text-xs sm:text-sm font-bold text-[var(--error-text)]';
       }
     }
 
@@ -1454,9 +1487,16 @@
       updateBanner();
       renderBankEditor();
       status.textContent = skippedCount > 0
-        ? `✅ 已匯入 ${bank.items.length} 題（略過 ${skippedCount} 行不完整資料）`
+        ? `⚠️ 已匯入 ${bank.items.length} 題（略過 ${skippedCount} 行不完整資料）`
         : `✅ 成功轉換 ${bank.items.length} 題！`;
-      status.className = 'text-sm font-bold text-[var(--success-text)]';
+      status.className = skippedCount > 0
+        ? 'text-sm font-bold text-[var(--amber-text)]'
+        : 'text-sm font-bold text-[var(--success-text)]';
+      if (skippedCount > 0) {
+        if (!confirm(`已成功匯入 ${bank.items.length} 題，但略過了 ${skippedCount} 行格式不完整的資料。\n\n按「確定」立即開始遊戲；按「取消」留在題庫頁檢查。`)) {
+          return;
+        }
+      }
       switchView('play');
     }
 
@@ -1579,7 +1619,9 @@
     // ==========================================
     function renderMatchGame(stage) {
       const mySession = gameSessionId;
-      const pairs = getNormalizedPairs().slice(0, 8);
+      const allPairs = getNormalizedPairs();
+      const pairs = shuffle(allPairs).slice(0, 8);
+      const poolNote = allPairs.length > pairs.length ? `（本局隨機 ${pairs.length}/${allPairs.length} 組）` : '';
       const leftList = shuffle(pairs.map(p => ({ id: p.id, text: p.left, right: p.right })));
       const rightList = shuffle(pairs.map(p => ({ id: p.id, text: p.right })));
       let selLeft = null;
@@ -1643,7 +1685,7 @@
         stage.innerHTML = `
           <div class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-bold text-[var(--muted)]">
-              <span>${statusMsg}</span>
+              <span>${statusMsg}${poolNote}</span>
               <span>進度：<strong class="text-[var(--secondary)]">${matchedLeft.size} / ${pairs.length}</strong></span>
             </div>
             <div class="grid grid-cols-2 gap-3 sm:gap-6">
@@ -1710,7 +1752,10 @@
     // GAME 3: MATCHING PAIRS (MEMORY)
     // ==========================================
     function renderMemoryGame(stage) {
-      const pairs = getNormalizedPairs().slice(0, 6);
+      const mySession = gameSessionId;
+      const allPairs = getNormalizedPairs();
+      const pairs = shuffle(allPairs).slice(0, 6);
+      const poolNote = allPairs.length > pairs.length ? `（本局隨機 ${pairs.length}/${allPairs.length} 組）` : '';
       const cards = shuffle([
         ...pairs.map(p => ({ uid: 'L' + p.id, pairId: p.id, text: p.left })),
         ...pairs.map(p => ({ uid: 'R' + p.id, pairId: p.id, text: p.right }))
@@ -1720,6 +1765,7 @@
       let moves = 0, locked = false;
 
       function draw() {
+        if (mySession !== gameSessionId) return;
         if (solved.size === pairs.length) {
           SoundFX.playWin();
           spawnConfetti(30);
@@ -1735,7 +1781,7 @@
         stage.innerHTML = `
           <div class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-bold text-[var(--muted)]">
-              <span>翻開兩張對應的卡片即可消除</span>
+              <span>翻開兩張對應的卡片即可消除${poolNote}</span>
               <span>步數：${moves} ｜ 已完成：<strong class="text-[var(--secondary)]">${solved.size}/${pairs.length}</strong></span>
             </div>
             <div class="grid grid-cols-3 sm:grid-cols-4 gap-3" id="mem-grid"></div>
@@ -2490,19 +2536,23 @@
         };
 
         const sw = sky.clientWidth || 600;
+        let curY = 10;
         drones = opts.map((opt, i) => {
           const x = Math.max(12, Math.min(sw - 165, Math.random() * (sw - 180)));
-          const y = 10 + i * 48;
           const vx = (i % 2 === 0 ? 1 : -1) * (0.85 + Math.random() * 0.55);
 
           const el = document.createElement('div');
           el.className = "absolute px-3 py-1.5 rounded-2xl border-2 border-[var(--amber-border)] bg-[var(--card)] text-[var(--text)] text-sm sm:text-base font-extrabold shadow-sm flex items-center gap-1.5 max-w-[46vw] sm:max-w-[240px] whitespace-normal text-left leading-tight";
           el.innerHTML = `<span class="shrink-0">🛸</span><span class="break-words">${escapeHTML(opt)}</span>`;
           el.style.left = x + 'px';
-          el.style.top = y + 'px';
+          el.style.top = curY + 'px';
           listEl.appendChild(el);
+
+          const y = curY;
+          curY += (el.offsetHeight || 42) + 10;
           return { opt, x, y, vx, el };
         });
+        sky.style.height = Math.max(260, curY + 58) + 'px';
 
         const mySession = gameSessionId;
         if (rafId) cancelAnimationFrame(rafId);
