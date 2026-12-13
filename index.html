@@ -172,6 +172,17 @@
 
     <!-- VIEW 2: QUESTION BANK EDITOR & JSON IMPORT -->
     <main id="view-bank" class="hidden space-y-5">
+      <div class="wafu-card rounded-2xl px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-[var(--card-alt)]">
+        <div class="text-sm sm:text-base">
+          <span class="font-extrabold text-[var(--text)]">🤖 還沒有題庫嗎？</span>
+          <span class="text-[var(--muted)]">把主題、課文、PDF 或課本拍照丟給 Gemini 出題技能，10 秒產生標準 JSON 題庫！</span>
+        </div>
+        <a href="https://gemini.google.com/customize/skills/d/1d62TsyLG0rkXwOhhL4_IyFRTenwc0xM_?usp=sharing" target="_blank" rel="noopener noreferrer"
+          class="px-4 py-2 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-text)] text-sm font-extrabold text-center shadow-sm transition active:scale-95 shrink-0">
+          ✨ 開啟 Gemini 生題技能 →
+        </a>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
         <!-- Visual Quick Editor -->
@@ -2247,12 +2258,17 @@
       let qIdx = 0, score = 0, lives = 3, locked = false;
       let rafId = null;
       let targets = [];
+      let activeFireFn = null;
 
       function onKey(e) {
         if (locked || mySession !== gameSessionId) return;
-        const idx = ['1', '2', '3', '4'].indexOf(e.key);
-        if (idx !== -1 && targets[idx]) {
-          fireAtTarget(targets[idx]);
+        if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+        let idx = ['1', '2', '3', '4'].indexOf(e.key);
+        if (idx === -1) idx = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
+        if (idx === -1) idx = ['Numpad1', 'Numpad2', 'Numpad3', 'Numpad4'].indexOf(e.code);
+        if (idx !== -1 && targets[idx] && activeFireFn) {
+          e.preventDefault();
+          activeFireFn(targets[idx]);
         }
       }
       window.addEventListener('keydown', onKey);
@@ -2361,6 +2377,7 @@
           return tObj;
         });
 
+        activeFireFn = fireAtTarget;
         function fireAtTarget(tObj) {
           if (locked || mySession !== gameSessionId) return;
           SoundFX.playLaser();
