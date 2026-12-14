@@ -318,6 +318,29 @@
   .row-sub{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin-top:8px;padding-left:38px}
   .row-sub label{font-size:.82rem;font-weight:800;color:var(--muted);display:block;margin-bottom:4px}
 
+  /* ---------- 題庫擴充 ---------- */
+  .import-mode{
+    display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;
+    background:var(--panel2);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;
+  }
+  .import-mode-label{font-weight:900;color:var(--muted)}
+  .mode-pill{
+    display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:7px 14px;
+    border-radius:999px;border:2px solid var(--line);font-weight:900;cursor:pointer;background:#05081a;
+  }
+  .mode-pill input{width:20px;height:20px;accent-color:var(--yellow);cursor:pointer;margin:0}
+  .mode-pill:has(input:checked){border-color:var(--yellow);background:#3a2f05;color:#ffe9a8}
+  .import-mode-note{flex:1 1 220px;color:var(--muted);font-size:.9rem;line-height:1.55}
+  .count-advice{
+    background:#05081a;border:1.5px solid var(--line);border-radius:12px;
+    padding:11px 14px;font-weight:800;line-height:1.65;
+  }
+  .count-advice .n{color:var(--yellow);font-family:Orbitron,"Noto Sans TC",monospace}
+  .expand-note{color:var(--muted);line-height:1.7;margin:10px 0 0}
+  .expand-note strong{color:var(--text)}
+  #ai-prompt-fallback{min-height:220px}
+  .bidir-label{color:var(--muted)}
+
   /* ---------- modal ---------- */
   .modal-back{
     position:fixed;inset:0;background:rgba(3,5,18,.78);backdrop-filter:blur(3px);
@@ -451,6 +474,9 @@
         <button class="diff-btn" data-diff="hard" type="button">💀 困難</button>
         <span class="howto" id="diff-desc" style="margin:0"></span>
       </div>
+      <label class="check-label bidir-label" title="pairs 題庫正反向交替出題，題量變化立刻翻倍">
+        <input type="checkbox" id="bidir-toggle-play" checked aria-label="雙向出題（pairs 專用）"> 🔀 雙向出題（pairs）
+      </label>
       <button id="start-btn" class="start-btn" type="button">⚔️ 開始戰鬥</button>
     </div>
 
@@ -538,6 +564,13 @@
         <button id="imp-tab-quick" class="import-tab" type="button">📋 Excel／純文字兩欄</button>
       </div>
 
+      <div class="import-mode" role="radiogroup" aria-label="匯入方式">
+        <span class="import-mode-label">匯入方式</span>
+        <label class="mode-pill"><input type="radio" name="import-mode" value="replace" checked aria-label="匯入方式：取代目前題庫"> 取代目前題庫</label>
+        <label class="mode-pill"><input type="radio" name="import-mode" value="merge" aria-label="匯入方式：合併加入目前題庫"> ➕ 合併加入目前題庫</label>
+        <span class="import-mode-note" id="import-mode-note">取代：匯入的題庫會成為目前題庫並直接開打。</span>
+      </div>
+
       <div id="panel-json">
         <textarea id="json-editor" class="code" spellcheck="false" aria-label="JSON 題庫"
           placeholder='把題庫 JSON 貼在這裡，例如：{"title":"我的題庫","type":"pairs","items":[{"term":"Apple","match":"蘋果"},{"term":"Banana","match":"香蕉"}]}'></textarea>
@@ -567,6 +600,26 @@
         </div>
         <div class="status info" id="quick-status">支援 Tab、逗號、全形逗號、|、｜、:、：分隔；「英文,中文／題目,答案」表頭列會自動略過。兩欄變配對題，干擾選項自動從其他答案抽。</div>
       </div>
+    </div>
+
+    <div class="card">
+      <h2>🌱 題庫擴充</h2>
+      <p class="sub">題庫太少，學生一下就玩完、背答案；老師一直出題又累。理想每組 <strong>30–50 題</strong>（上限 200 題），用下面三招讓題庫自己長大，不用一題一題打。</p>
+      <div class="count-advice" id="bank-count-advice">目前題數計算中…</div>
+      <div class="btn-row">
+        <button id="ai-expand-btn" class="abtn go" type="button">🤖 複製 AI 擴充提示詞</button>
+        <label class="check-label" title="pairs 題庫正反向交替出題">
+          <input type="checkbox" id="bidir-toggle-bank" checked aria-label="雙向出題（pairs 專用）"> 🔀 雙向出題（pairs 專用）
+        </label>
+      </div>
+      <p class="expand-note">🤖 <strong>AI 擴充操作：</strong>按上方按鈕複製提示詞 → 貼給 Gemini（或 ChatGPT）→ 複製它產出的 JSON → 回來上方選「➕ 合併加入目前題庫」貼上，題庫就長大了。提示詞已附上現有全部題目，AI 會避開重複、再出 20 題同主題同程度的新題。</p>
+      <p class="expand-note">🔀 <strong>雙向出題：</strong>pairs 題庫開啟後，每題有兩種問法交替出現（「Elephant 的意思是？」與「大象對應的是？」），同一題正反向不會相鄰，10 題立刻變 20 種變化。quiz 題庫不受影響。</p>
+      <p class="expand-note">📌 <strong>錯題重現：</strong>答錯或逾時的題目，會隔 3–5 題後再出現一次（每場每題最多重現一次），讓重複發生在還沒學會的題上。</p>
+      <div id="ai-fallback-box" class="hidden">
+        <label class="field-label" for="ai-prompt-fallback">剪貼簿複製失敗，請全選下方文字手動複製（Ctrl+C／長按複製）</label>
+        <textarea id="ai-prompt-fallback" class="code" readonly spellcheck="false" aria-label="AI 擴充提示詞（手動複製）"></textarea>
+      </div>
+      <div class="status info" id="ai-expand-status"></div>
     </div>
 
     <div class="card">
@@ -739,6 +792,8 @@ var bank = clone(PRESETS.animals);
 var activeBankKey = 'preset:animals';
 var currentView = 'play';
 var soundEnabled = lsGet('puti_sound') !== '0';
+var MAX_BANK_ITEMS = 200; /* 每組題庫上限；理想 30–50 題 */
+var bidirectional = lsGet('puti_battle_bidirectional') !== '0'; /* 預設開啟 */
 
 /* ================= 音效（WebAudio 合成） ================= */
 var SoundFX = (function(){
@@ -877,6 +932,23 @@ function updateBanner(){
   var v = validItems(bank).length;
   $('banner-count').textContent = '(' + bank.items.length + ' 題'
     + (v !== bank.items.length ? '，有效 ' + v + ' 題' : '') + ')';
+  var advice = $('bank-count-advice');
+  if (advice){
+    var adviceText = '目前 ' + v + ' 題（建議 30–50 題，上限 ' + MAX_BANK_ITEMS + ' 題）';
+    if (v > MAX_BANK_ITEMS){
+      adviceText += '。⚠️ 已超過上限，合併匯入時不會再新增，請刪減或拆成兩組題庫。';
+    } else if (v < 20){
+      adviceText += '。題目有點少，學生很快就玩完了——可以用下方「🤖 複製 AI 擴充提示詞」一次加 20 題，'
+        + '或用「➕ 合併加入」把幾份小題庫併成一份大的，老師不用一題一題打。';
+    } else if (v < 30){
+      adviceText += '。已經不錯，再用 AI 擴充加一輪，就到一節課打不完的量了。';
+    } else if (v <= 50){
+      adviceText += '。✅ 正是甜蜜點：一節課到一週複習都夠用。';
+    } else {
+      adviceText += '。題量很充足，記得偶爾檢查 AI 生的題目有沒有錯誤或重複。';
+    }
+    advice.textContent = adviceText;
+  }
   refreshLibraryDropdown();
   var es = $('editor-status');
   if (es){
@@ -901,7 +973,7 @@ function saveBankToLibrary(bankObj, opts){
     if (existingIdx !== -1){
       var same = JSON.stringify(list[existingIdx].items) === JSON.stringify(copy.items)
         && list[existingIdx].type === copy.type;
-      if (!same && opts.askOnConflict){
+      if (!same && opts.askOnConflict && !opts.overwriteSameTitle){
         var overwrite = await showConfirm(
           '書櫃裡已經有一組「' + copy.title + '」（' + list[existingIdx].items.length + ' 題）。\n\n'
           + '要覆蓋舊版，還是另存為新副本？',
@@ -1138,6 +1210,10 @@ $('edit-type').addEventListener('change', function(){
 });
 $('add-row-btn').addEventListener('click', function(){
   SoundFX.click();
+  if (bank.items.length >= MAX_BANK_ITEMS){
+    toast('已達上限 ' + MAX_BANK_ITEMS + ' 題，請拆成另一組題庫再繼續加', true);
+    return;
+  }
   if (bank.type === 'pairs') bank.items.push({ term: '', match: '' });
   else bank.items.push({ question: '', answer: '', distractors: ['', '', ''] });
   markEdited();
@@ -1178,8 +1254,77 @@ function setStatus(id, msg, kind){
   el.className = 'status ' + (kind || 'info');
 }
 
+/* ================= 題庫擴充：合併匯入 ================= */
+function getImportMode(){
+  var checked = document.querySelector('input[name="import-mode"]:checked');
+  return checked && checked.value === 'merge' ? 'merge' : 'replace';
+}
+document.querySelectorAll('input[name="import-mode"]').forEach(function(radio){
+  radio.addEventListener('change', function(){
+    SoundFX.click();
+    $('import-mode-note').textContent = getImportMode() === 'merge'
+      ? '合併：新題目加入目前題庫（保留目前標題與題型、自動去重、上限 ' + MAX_BANK_ITEMS
+        + ' 題），合併後自動存書櫃，不會直接開打，方便繼續擴充。'
+      : '取代：匯入的題庫會成為目前題庫並直接開打。';
+  });
+});
+/* 去重比對鍵：trim、忽略大小寫、全形／半形空白視為相同 */
+function normalizeKeyText(text){
+  return String(text == null ? '' : text)
+    .replace(/[\s\u3000]+/g, ' ').trim().toLowerCase();
+}
+function itemKeyOf(item, type){
+  return normalizeKeyText(type === 'quiz' ? item.question : item.term);
+}
+/* 題型不同時自動轉換：quiz→pairs 取 question/answer；pairs→quiz 干擾留空，出題時從其他答案補 */
+function convertItemsToType(items, fromType, toType){
+  if (fromType === toType) return clone(items);
+  if (toType === 'pairs'){
+    return items.map(function(it){ return { term: it.question || '', match: it.answer || '' }; });
+  }
+  return items.map(function(it){
+    return { question: it.term || '', answer: it.match || '', distractors: [] };
+  });
+}
+/* 合併進目前題庫：保留目前標題與 type、去重、上限截斷都計入報告，不默默丟棄 */
+function mergeIntoCurrent(incoming){
+  var converted = incoming.type !== bank.type;
+  var incomingItems = convertItemsToType(incoming.items, incoming.type, bank.type)
+    .filter(function(it){
+      return bank.type === 'quiz' ? (it.question && it.answer) : (it.term && it.match);
+    });
+  var seen = {};
+  bank.items.forEach(function(it){
+    var k = itemKeyOf(it, bank.type);
+    if (k) seen[k] = true;
+  });
+  var merged = clone(bank);
+  var added = 0, duplicates = 0, truncated = 0;
+  incomingItems.forEach(function(it){
+    var k = itemKeyOf(it, bank.type);
+    if (seen[k]){ duplicates++; return; }
+    if (merged.items.length >= MAX_BANK_ITEMS){ truncated++; return; }
+    seen[k] = true;
+    merged.items.push(it);
+    added++;
+  });
+  return {
+    bank: merged, added: added, duplicates: duplicates,
+    truncated: truncated, converted: converted,
+    fromType: incoming.type, total: merged.items.length
+  };
+}
+/* 取代匯入超過上限時截斷，回傳截斷題數（呼叫端必須明說） */
+function capImportedBank(b){
+  if (b.items.length <= MAX_BANK_ITEMS) return 0;
+  var truncated = b.items.length - MAX_BANK_ITEMS;
+  b.items = b.items.slice(0, MAX_BANK_ITEMS);
+  return truncated;
+}
+
 /* 匯入成功後：存書櫃 → 切到擂台 → 直接開打 */
-async function adoptImportedBank(newBank, statusId, successMsg){
+async function adoptImportedBank(newBank, statusId, successMsg, opts){
+  opts = opts || {};
   bank = newBank;
   await saveBankToLibrary(bank, { silent: true, askOnConflict: true });
   updateBanner();
@@ -1187,9 +1332,143 @@ async function adoptImportedBank(newBank, statusId, successMsg){
   setStatus(statusId, successMsg, 'ok');
   SoundFX.correct();
   switchView('play');
-  toast('✅ 已匯入「' + bank.title + '」（' + bank.items.length + ' 題），開打！');
+  toast(opts.toastMsg
+    || ('✅ 已匯入「' + bank.title + '」（' + bank.items.length + ' 題），開打！'));
   startBattle();
 }
+/* 合併匯入：留在題庫管理顯示報告，方便老師繼續擴充或檢查 */
+async function adoptMergedBank(incoming, statusId, extraNote){
+  var report = mergeIntoCurrent(incoming);
+  bank = report.bank;
+  /* 同名衝突沿用原邏輯，只有覆蓋不會遺失任何題目時才直接更新：
+     書櫃同名版的每一題都已包含在合併結果裡（代表合併的就是那一組），
+     才靜默覆蓋；若書櫃裡是另一組同名題庫，則跳出「覆蓋／另存副本」詢問。 */
+  var savedSameTitle = getSavedBanks().filter(function(b){ return b.title === bank.title; })[0];
+  var overwriteSafe = true;
+  if (savedSameTitle){
+    var mergedKeys = {};
+    bank.items.forEach(function(it){ mergedKeys[itemKeyOf(it, bank.type)] = true; });
+    overwriteSafe = savedSameTitle.type === bank.type
+      && savedSameTitle.items.every(function(it){
+        return mergedKeys[itemKeyOf(it, savedSameTitle.type)];
+      });
+  }
+  await saveBankToLibrary(bank, overwriteSafe
+    ? { silent: true, overwriteSameTitle: true }
+    : { silent: true, askOnConflict: true });
+  updateBanner();
+  renderBankEditor();
+  var msg = '✅ 合併完成：新增 ' + report.added + ' 題、跳過重複 ' + report.duplicates
+    + ' 題、目前共 ' + report.total + ' 題。';
+  if (report.converted){
+    msg += '（匯入的是 ' + report.fromType + '，已自動轉換成目前題庫的 ' + bank.type + ' 格式'
+      + (bank.type === 'quiz' ? '，干擾選項出題時會從其他答案自動補' : '') + '）';
+  }
+  if (report.truncated > 0){
+    msg += '⚠️ 已達上限 ' + MAX_BANK_ITEMS + ' 題，有 ' + report.truncated
+      + ' 題沒有加入，請拆成另一組題庫。';
+  }
+  if (extraNote) msg += extraNote;
+  msg += '已自動存進書櫃。';
+  setStatus(statusId, msg, report.added > 0 ? 'ok' : 'warn');
+  if (report.added > 0) SoundFX.correct(); else SoundFX.wrong();
+  toast('➕ 合併完成：新增 ' + report.added + ' 題、跳過重複 ' + report.duplicates
+    + ' 題、目前共 ' + report.total + ' 題'
+    + (report.truncated > 0 ? '（' + report.truncated + ' 題因達上限未加入）' : ''),
+    report.added === 0);
+  return report;
+}
+
+/* ================= 題庫擴充：AI 擴充提示詞 ================= */
+function buildAiExpandPrompt(){
+  var items = validItems(bank);
+  var lines = items.map(function(it, i){
+    if (bank.type === 'quiz'){
+      return (i + 1) + '. 題目：' + it.question + '｜答案：' + it.answer
+        + ((it.distractors && it.distractors.length)
+          ? '｜干擾選項：' + it.distractors.join('、') : '');
+    }
+    return (i + 1) + '. ' + it.term + ' ↔ ' + it.match;
+  });
+  var formatExample = bank.type === 'quiz'
+    ? '{"title":"' + bank.title + '","type":"quiz","items":['
+      + '{"question":"題目","answer":"正確答案","distractors":["干擾選項1","干擾選項2","干擾選項3"]}]}'
+    : '{"title":"' + bank.title + '","type":"pairs","items":['
+      + '{"term":"詞彙","match":"解釋"}]}';
+  var fieldRule = bank.type === 'quiz'
+    ? '每一題包含 question（題目）、answer（正確答案）、distractors（恰好 3 個合理但錯誤的干擾選項，'
+      + '程度和正確答案接近、不能和正確答案相同或意思重複）。'
+    : '每一題包含 term（詞彙）和 match（對應的解釋），配對必須正確、一對一不重複。';
+  return [
+    '你是一位台灣國小老師的出題助手。請幫我擴充下面這份題庫。',
+    '',
+    '【目前題庫】',
+    '標題：' + bank.title,
+    '題型 type：' + bank.type + (bank.type === 'quiz' ? '（選擇題）' : '（配對題）'),
+    '現有 ' + items.length + ' 題如下：',
+    lines.length ? lines.join('\n') : '（目前還沒有題目，請依標題判斷主題與程度）',
+    '',
+    '【任務】',
+    '請再產生 20 題新的題目，要求：',
+    '1. 同主題、同程度、同風格：先從現有題目判斷科目、年級與難度，新題目保持一致，不要太難或太簡單。',
+    '2. 不要和現有題目重複，也不要和你自己產生的其他新題重複（題目文字或考的內容相同都算重複）。',
+    '3. ' + fieldRule,
+    '4. 使用繁體中文（台灣用語）；英文單字題的英文部分照常使用英文。',
+    '5. 答案必須正確無誤，不確定的內容不要出。',
+    '',
+    '【輸出格式】',
+    '只輸出下面這種格式的 JSON 本身，不要加任何解釋文字、不要加前言或結語、不要用程式碼圍欄包起來：',
+    formatExample,
+    'items 裡放你新產生的 20 題就好，不要把現有題目再抄一遍。'
+  ].join('\n');
+}
+$('ai-expand-btn').addEventListener('click', async function(){
+  SoundFX.click();
+  var prompt = buildAiExpandPrompt();
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.writeText){
+      throw new Error('clipboard unavailable');
+    }
+    await navigator.clipboard.writeText(prompt);
+    $('ai-fallback-box').classList.add('hidden');
+    setStatus('ai-expand-status',
+      '🤖 已複製 AI 擴充提示詞（內含現有 ' + validItems(bank).length
+      + ' 題，請 AI 再出 20 題不重複的新題）。貼給 Gemini → 複製它產出的 JSON → '
+      + '回來上方選「➕ 合併加入目前題庫」貼上就好。', 'ok');
+    toast('🤖 AI 擴充提示詞已複製，貼給 Gemini 吧！');
+  } catch(e){
+    var box = $('ai-fallback-box');
+    var ta = $('ai-prompt-fallback');
+    box.classList.remove('hidden');
+    ta.value = prompt;
+    ta.focus();
+    ta.select();
+    setStatus('ai-expand-status',
+      '⚠️ 自動複製失敗，提示詞已放進下方文字框並全選，請按 Ctrl+C（或長按）手動複製，'
+      + '再貼給 Gemini。', 'warn');
+  }
+});
+
+/* ================= 雙向出題開關（擂台與題庫管理同步） ================= */
+function syncBidirUI(){
+  $('bidir-toggle-play').checked = bidirectional;
+  $('bidir-toggle-bank').checked = bidirectional;
+}
+['bidir-toggle-play', 'bidir-toggle-bank'].forEach(function(id){
+  $(id).addEventListener('change', function(){
+    bidirectional = this.checked;
+    lsSet('puti_battle_bidirectional', bidirectional ? '1' : '0');
+    syncBidirUI();
+    SoundFX.click();
+    var inBattle = (typeof G !== 'undefined') && G.running && !G.finished;
+    toast(bidirectional
+      ? '🔀 雙向出題已開啟：pairs 題庫正反向交替出題'
+        + (inBattle ? '（下一輪洗牌或下一場生效）' : '')
+      : '雙向出題已關閉：回到原本單向出題'
+        + (inBattle ? '（下一輪洗牌或下一場生效）' : ''));
+  });
+});
+syncBidirUI();
 
 /* ================= 匯入：JSON ================= */
 async function applyJSON(){
@@ -1202,13 +1481,24 @@ async function applyJSON(){
     var normalized = normalizeBank(parsed);
     if (!normalized) throw new Error('格式不正確：需要 {"title":…,"type":"pairs|quiz","items":[…]}，缺少 items 陣列');
     var valid = validItems(normalized);
-    if (valid.length < 2){
-      throw new Error('有效題目不足 2 題（共 ' + normalized.items.length + ' 筆，有效 '
-        + valid.length + ' 筆），請檢查題目與答案是否填寫完整');
+    var merging = getImportMode() === 'merge';
+    if (valid.length < (merging ? 1 : 2)){
+      throw new Error('有效題目不足 ' + (merging ? 1 : 2) + ' 題（共 '
+        + normalized.items.length + ' 筆，有效 ' + valid.length
+        + ' 筆），請檢查題目與答案是否填寫完整');
     }
     normalized.items = valid;
+    if (merging){
+      await adoptMergedBank(normalized, 'json-status');
+      return;
+    }
+    var truncated = capImportedBank(normalized);
     await adoptImportedBank(normalized, 'json-status',
-      '✅ 匯入成功（共 ' + valid.length + ' 題）！已自動存進書櫃。');
+      '✅ 匯入成功（共 ' + normalized.items.length + ' 題）！已自動存進書櫃。'
+        + (truncated > 0
+          ? '⚠️ 超過上限 ' + MAX_BANK_ITEMS + ' 題，已截斷 ' + truncated + ' 題未匯入。' : ''),
+      truncated > 0 ? { toastMsg: '✅ 已匯入「' + normalized.title + '」（'
+        + normalized.items.length + ' 題），超過上限截斷 ' + truncated + ' 題，開打！' } : null);
   } catch(e){
     SoundFX.wrong();
     setStatus('json-status', '❌ 匯入失敗：' + e.message, 'err');
@@ -1283,10 +1573,13 @@ function splitRow(line){
 }
 async function applyQuickText(){
   var raw = $('quick-editor').value;
+  var merging = getImportMode() === 'merge';
+  var minRows = merging ? 1 : 2;
   var lines = raw.split(/\r?\n/).map(function(l){ return l.trim(); }).filter(Boolean);
-  if (lines.length < 2){
+  if (lines.length < minRows){
     SoundFX.wrong();
-    setStatus('quick-status', '❌ 請至少輸入 2 行題目（若貼上被併成一行，請用換行分隔每一題）', 'err');
+    setStatus('quick-status', '❌ 請至少輸入 ' + minRows
+      + ' 行題目（若貼上被併成一行，請用換行分隔每一題）', 'err');
     return;
   }
   var rawRows = lines.map(splitRow);
@@ -1294,7 +1587,7 @@ async function applyQuickText(){
   var skipped = rawRows.length - rows.length;
 
   /* 自動略過表頭列（英文,中文／題目,答案…） */
-  if (rows.length >= 3){
+  if (rows.length > minRows){
     var headerWords = ['英文','中文','題目','答案','詞彙','解釋','單字','意思','term','match','question','answer'];
     var h0 = rows[0][0].toLowerCase(), h1 = rows[0][1].toLowerCase();
     if (headerWords.indexOf(h0) !== -1 && headerWords.indexOf(h1) !== -1){
@@ -1302,13 +1595,13 @@ async function applyQuickText(){
       skipped++;
     }
   }
-  if (rows.length < 2){
+  if (rows.length < minRows){
     SoundFX.wrong();
-    setStatus('quick-status', '❌ 有效題目不足 2 題（略過 ' + skipped
+    setStatus('quick-status', '❌ 有效題目不足 ' + minRows + ' 題（略過 ' + skipped
       + ' 行格式不完整資料），請確認每行都有分隔符號（Tab、逗號、| 或冒號）', 'err');
     return;
   }
-  if (bank.items.length > 0){
+  if (!merging && bank.items.length > 0){
     var ok = await showConfirm(
       '這將會取代目前的「' + bank.title + '」（' + bank.items.length + ' 題），'
       + '確定要匯入這 ' + rows.length + ' 題嗎？\n（取代前若想保留舊題庫，請先按「💾 存到書櫃」）',
@@ -1337,10 +1630,20 @@ async function applyQuickText(){
       items: rows.map(function(cols){ return { term: cols[0], match: cols[1] }; })
     };
   }
+  if (merging){
+    await adoptMergedBank(newBank, 'quick-status',
+      skipped > 0 ? '（另外略過 ' + skipped + ' 行不完整／表頭資料）' : '');
+    return;
+  }
+  var truncated = capImportedBank(newBank);
   await adoptImportedBank(newBank, 'quick-status',
     (skipped > 0
       ? '⚠️ 已匯入 ' + newBank.items.length + ' 題（略過 ' + skipped + ' 行不完整／表頭資料），已自動存進書櫃。'
-      : '✅ 成功轉換 ' + newBank.items.length + ' 題！已自動存進書櫃。'));
+      : '✅ 成功轉換 ' + newBank.items.length + ' 題！已自動存進書櫃。')
+      + (truncated > 0
+        ? '⚠️ 超過上限 ' + MAX_BANK_ITEMS + ' 題，已截斷 ' + truncated + ' 題未匯入。' : ''),
+    truncated > 0 ? { toastMsg: '✅ 已匯入「' + newBank.title + '」（'
+      + newBank.items.length + ' 題），超過上限截斷 ' + truncated + ' 題，開打！' } : null);
 }
 $('quick-apply-btn').addEventListener('click', function(){ SoundFX.click(); applyQuickText(); });
 $('quick-clear-btn').addEventListener('click', function(){
@@ -1472,13 +1775,16 @@ async function loadCloudFile(baseUrl, fileId, btn){
     var valid = validItems(normalized);
     if (valid.length < 2) throw new Error('這份雲端題庫有效題目不足 2 題，無法開打');
     normalized.items = valid;
+    var cloudTruncated = capImportedBank(normalized);
     bank = normalized;
     await saveBankToLibrary(bank, { silent: true, askOnConflict: true });
     updateBanner();
     renderBankEditor();
     closeCloudModal();
     switchView('play');
-    toast('✅ 已載入雲端題庫：「' + bank.title + '」（' + bank.items.length + ' 題），開打！');
+    toast('✅ 已載入雲端題庫：「' + bank.title + '」（' + bank.items.length + ' 題）'
+      + (cloudTruncated > 0
+        ? '，超過上限截斷 ' + cloudTruncated + ' 題' : '') + '，開打！');
     startBattle();
   } catch(e){
     SoundFX.wrong();
@@ -1599,8 +1905,9 @@ var G = {
   mode: 'duo', diff: 'normal', theme: loadThemeId(),
   running: false, accepting: false, finished: false,
   session: 0, round: 0,
-  items: [], deck: [], deckPos: 0, lastItemIdx: -1,
-  current: null, sideOptions: [[], []],
+  items: [], bankType: 'pairs', queue: [], lastItemIdx: -1,
+  current: null, currentEntry: null, sideOptions: [[], []],
+  requeued: {}, pendingRequeue: [],
   players: null, locked: [false, false],
   timerTotal: 20, deadline: 0, remaining: 20, timerId: null, paused: false
 };
@@ -1747,14 +2054,22 @@ function setMsg(text, kind){
   el.className = 'q-msg ' + (kind || 'info');
 }
 
-/* ---------- 出題 ---------- */
-function buildQuestion(item){
+/* ---------- 出題 ----------
+   題目佇列 entry = { idx, dir }；pairs 雙向開啟時每題有正向(dir 0)與反向(dir 1)兩種問法，
+   同一題正反向不相鄰；quiz 只有 dir 0，不受雙向開關影響。 */
+function buildQuestion(item, dir){
   var text, answer, distractors = [];
   var others = G.items.filter(function(it){ return it !== item; });
-  if (bank.type === 'pairs'){
-    text = '「' + item.term + '」的意思是？';
-    answer = item.match;
-    distractors = shuffle(others.map(function(it){ return it.match; }));
+  if ((G.bankType || bank.type) === 'pairs'){
+    if (dir === 1){
+      text = '「' + item.match + '」對應的是？';
+      answer = item.term;
+      distractors = shuffle(others.map(function(it){ return it.term; }));
+    } else {
+      text = '「' + item.term + '」的意思是？';
+      answer = item.match;
+      distractors = shuffle(others.map(function(it){ return it.match; }));
+    }
   } else {
     text = item.question;
     answer = item.answer;
@@ -1771,18 +2086,113 @@ function buildQuestion(item){
   }
   return { text: text, answer: answer, options: opts };
 }
-function nextDeckIndex(){
-  if (G.deckPos >= G.deck.length){
-    G.deck = shuffle(G.items.map(function(_, i){ return i; }));
-    if (G.deck.length > 1 && G.deck[0] === G.lastItemIdx){
-      var swapWith = 1 + Math.floor(Math.random() * (G.deck.length - 1));
-      var t = G.deck[0]; G.deck[0] = G.deck[swapWith]; G.deck[swapWith] = t;
+/* 洗一輪題目：貪婪排列保證同一題（正反向）不相鄰，且第一題不接上一輪最後一題 */
+function buildDeckEntries(prevIdx){
+  var entries = [];
+  var useBidir = bidirectional && (G.bankType || bank.type) === 'pairs';
+  G.items.forEach(function(_, i){
+    entries.push({ idx: i, dir: 0 });
+    if (useBidir) entries.push({ idx: i, dir: 1 });
+  });
+  entries = shuffle(entries);
+  var byIdx = {};
+  entries.forEach(function(e){
+    if (!byIdx[e.idx]) byIdx[e.idx] = [];
+    byIdx[e.idx].push(e);
+  });
+  function arrange(forbiddenFirst){
+    var pools = {};
+    Object.keys(byIdx).forEach(function(k){ pools[k] = byIdx[k].slice(); });
+    var result = [], prev = forbiddenFirst, remaining = entries.length;
+    while (remaining > 0){
+      var candidates = Object.keys(pools).filter(function(k){
+        return pools[k].length > 0 && Number(k) !== prev;
+      });
+      if (!candidates.length) return null;
+      var maxCount = Math.max.apply(null, candidates.map(function(k){ return pools[k].length; }));
+      var best = candidates.filter(function(k){ return pools[k].length === maxCount; });
+      var pick = best[Math.floor(Math.random() * best.length)];
+      result.push(pools[pick].pop());
+      prev = Number(pick);
+      remaining--;
     }
-    G.deckPos = 0;
+    return result;
   }
-  var idx = G.deck[G.deckPos++];
-  G.lastItemIdx = idx;
-  return idx;
+  return arrange(prevIdx) || arrange(-1) || entries;
+}
+function insertPosSafe(queue, pos, idx){
+  return (pos <= 0 || queue[pos - 1].idx !== idx)
+    && (pos >= queue.length || queue[pos].idx !== idx);
+}
+function findInsertPos(queue, desired, idx){
+  var offsets = [0, 1, -1, 2, -2, 3, -3, 4, -4];
+  for (var i = 0; i < offsets.length; i++){
+    var pos = desired + offsets[i];
+    if (pos >= 0 && pos <= queue.length && insertPosSafe(queue, pos, idx)) return pos;
+  }
+  for (var pos2 = 0; pos2 <= queue.length; pos2++){
+    if (insertPosSafe(queue, pos2, idx)) return pos2;
+  }
+  return queue.length;
+}
+/* 在指定位置插入且不與同題相鄰：衝突時把鄰居挪到後面，插入位置（間隔題數）不變 */
+function insertEntryAt(queue, entry, desired){
+  desired = Math.max(0, Math.min(desired, queue.length));
+  if (insertPosSafe(queue, desired, entry.idx)){
+    queue.splice(desired, 0, entry);
+    return;
+  }
+  var conflictAt = (desired > 0 && queue[desired - 1].idx === entry.idx)
+    ? desired - 1 : desired;
+  var neighbor = queue.splice(conflictAt, 1)[0];
+  queue.splice(desired, 0, entry);
+  for (var pos = desired + 2; pos <= queue.length; pos++){
+    if (insertPosSafe(queue, pos, neighbor.idx)){
+      queue.splice(pos, 0, neighbor);
+      return;
+    }
+  }
+  queue.push(neighbor);
+}
+function nextEntry(){
+  if (!G.queue.length){
+    G.queue = buildDeckEntries(G.lastItemIdx);
+    /* 跨輪的錯題重現：先移除新一輪裡同題同方向的自然出現，避免重複，再插回應出現的位置 */
+    var pendings = G.pendingRequeue;
+    G.pendingRequeue = [];
+    pendings.forEach(function(p){
+      var dupAt = G.queue.findIndex(function(e){
+        return e.idx === p.entry.idx && e.dir === p.entry.dir;
+      });
+      if (dupAt !== -1) G.queue.splice(dupAt, 1);
+      insertEntryAt(G.queue, p.entry, p.remaining);
+    });
+  }
+  var entry = G.queue.shift();
+  G.lastItemIdx = entry.idx;
+  return entry;
+}
+/* 錯題重現：答錯或逾時的題目隔 3–5 題再出現一次，每場每題最多重現一次 */
+function scheduleWrongRequeue(){
+  if (!G.currentEntry || G.requeued[G.currentEntry.idx]) return;
+  G.requeued[G.currentEntry.idx] = true;
+  var entry = { idx: G.currentEntry.idx, dir: G.currentEntry.dir };
+  var delay = 3 + Math.floor(Math.random() * 3); /* 間隔 3–5 題 */
+  if (G.queue.length >= delay){
+    var pos = -1;
+    [delay, delay + 1, delay - 1, delay + 2, delay - 2].forEach(function(candidate){
+      if (pos === -1 && candidate >= 3 && candidate <= 5
+          && candidate <= G.queue.length
+          && insertPosSafe(G.queue, candidate, entry.idx)){
+        pos = candidate;
+      }
+    });
+    if (pos === -1) pos = findInsertPos(G.queue, delay, entry.idx);
+    G.queue.splice(pos, 0, entry);
+  } else {
+    /* 本輪剩題不足以間隔，記下還差幾題，下一輪洗牌時插回 */
+    G.pendingRequeue.push({ entry: entry, remaining: delay - G.queue.length });
+  }
 }
 
 var KEYS = [['A','S','D','F'], ['J','K','L',';']];
@@ -1872,7 +2282,8 @@ function resetArenaIdle(){
   stopTimer();
   G.running = false; G.accepting = false; G.finished = false; G.round = 0;
   G.players = freshPlayers();
-  G.current = null;
+  G.current = null; G.currentEntry = null;
+  G.queue = []; G.pendingRequeue = []; G.requeued = {}; G.lastItemIdx = -1;
   $('result').classList.add('hidden');
   $('q-round').textContent = 'READY';
   $('q-text').textContent = '選好模式，按「開始戰鬥」開打！';
@@ -1898,8 +2309,10 @@ function startBattle(){
   }
   G.session++;
   G.items = items;
-  G.deck = shuffle(items.map(function(_, i){ return i; }));
-  G.deckPos = 0; G.lastItemIdx = -1; G.round = 0;
+  G.bankType = bank.type;
+  G.queue = buildDeckEntries(-1);
+  G.pendingRequeue = []; G.requeued = {};
+  G.currentEntry = null; G.lastItemIdx = -1; G.round = 0;
   G.players = freshPlayers();
   G.running = true; G.finished = false;
   $('result').classList.add('hidden');
@@ -1922,8 +2335,9 @@ $('back-menu-btn').addEventListener('click', function(){
 
 function nextQuestion(first){
   if (!G.running || G.finished) return;
-  var item = G.items[nextDeckIndex()];
-  G.current = buildQuestion(item);
+  G.currentEntry = nextEntry();
+  var item = G.items[G.currentEntry.idx];
+  G.current = buildQuestion(item, G.currentEntry.dir);
   G.round++;
   G.locked = [false, false];
   G.sideOptions = [shuffle(G.current.options), shuffle(G.current.options)];
@@ -1994,6 +2408,7 @@ function resolveWrong(side, btn){
   var p = G.players[side];
   p.wrong++;
   p.combo = 0;
+  scheduleWrongRequeue(); /* 有人答錯，這題稍後重現（雙人另一方答對也算有人沒學會） */
   SoundFX.wrong();
   if (btn){ btn.classList.add('wrong'); btn.disabled = true; }
   updateHUD();
@@ -2019,6 +2434,7 @@ function resolveWrong(side, btn){
 }
 
 function bossCounter(reason){
+  scheduleWrongRequeue(); /* 單人答錯／逾時都走這裡（已排過會自動略過） */
   var sid = G.session;
   G.accepting = false;
   stopTimer();
@@ -2053,6 +2469,7 @@ function onTimeout(){
     bossCounter('時間到！');
     return;
   }
+  scheduleWrongRequeue(); /* 雙人逾時沒人答對，這題稍後重現 */
   var sid = G.session;
   G.accepting = false;
   if (!G.locked[0]) G.players[0].wrong++;
