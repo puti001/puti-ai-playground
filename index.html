@@ -460,7 +460,7 @@
       <!-- In-page Teacher PIN Box (never prefilled or stored) -->
       <div id="cloud-pin-box" class="hidden p-3 rounded-2xl bg-[var(--card-alt)] border-2 border-[var(--primary)] space-y-2 animate-pop">
         <label for="cloud-pin-input" class="block text-xs sm:text-sm font-extrabold text-[var(--text)]">
-          🔒 請輸入「老師上傳密碼」（學生端僅供讀取遊玩，無需密碼）：
+          🔒 請輸入「老師上傳密碼」（學生端僅供讀取遊玩，無需密碼）：<br><span style="font-weight:600">開放協作：上傳後其他老師都能使用；同名題庫會自動存為新版本，不覆蓋舊的。請勿放入學生個資。</span>
         </label>
         <div class="flex flex-wrap gap-2">
           <input id="cloud-pin-input" type="password" autocomplete="off" placeholder="輸入老師上傳密碼"
@@ -1211,7 +1211,7 @@
           SoundFX.playCorrect();
           document.getElementById('cloud-pin-box').classList.add('hidden');
           try { sessionStorage.removeItem('puti_cloud_cache_' + url); } catch (e) {}
-          await fetchCloudList(`✅ 已成功上傳「${title}」到雲端！`, true);
+          await fetchCloudList(data.message ? `✅ ${data.message}` : `✅ 已成功上傳「${title}」到雲端！`, true);
         } else {
           throw new Error(data.error || '上傳失敗');
         }

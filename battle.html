@@ -733,7 +733,7 @@
     </div>
 
     <div id="cloud-pin-box" class="hidden">
-      <label class="field-label" for="cloud-pin-input">老師上傳密碼</label>
+      <label class="field-label" for="cloud-pin-input">老師上傳密碼</label><div style="font-size:12px;opacity:.8;margin:4px 0">開放協作：上傳後其他老師都能使用；同名題庫會自動存為新版本，不覆蓋舊的。請勿放入學生個資。</div>
       <input id="cloud-pin-input" class="text-input" type="password" autocomplete="off" placeholder="輸入密碼後按確認上傳">
       <div class="btn-row">
         <button id="cloud-upload-confirm" class="abtn go" type="button">✅ 確認上傳</button>
@@ -1896,7 +1896,7 @@ async function submitCloudUpload(){
     if (data && data.ok){
       SoundFX.correct();
       $('cloud-pin-box').classList.add('hidden');
-      await fetchCloudList('✅ 已成功上傳「' + title + '」到雲端！其他老師點開就能玩。');
+      await fetchCloudList(data.message ? ('✅ ' + data.message + '，其他老師點開就能玩。') : ('✅ 已成功上傳「' + title + '」到雲端！其他老師點開就能玩。'));
     } else {
       throw new Error((data && data.error) || '上傳失敗（密碼可能不正確）');
     }
