@@ -386,6 +386,28 @@
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .toast.err{background:#5c0f22;border-color:var(--red)}
 
+  /* ---------- 老師說明 ---------- */
+  .teacher-help{
+    margin-top:14px;background:rgba(17,26,61,.85);border:2px solid var(--line);
+    border-radius:20px;padding:6px 18px 14px;
+  }
+  .teacher-help summary{
+    cursor:pointer;font-size:1.22rem;font-weight:900;line-height:1.5;
+    padding:14px 2px 10px;list-style-position:outside;
+  }
+  .teacher-help summary:hover{color:var(--yellow)}
+  .teacher-help .help-body{color:var(--muted);line-height:1.8;font-size:1rem;padding:2px 2px 6px}
+  .teacher-help .help-body p{margin:10px 0}
+  .teacher-help .help-body strong{color:var(--text)}
+  .teacher-help .help-body h3{color:var(--text);font-size:1.08rem;font-weight:900;margin:20px 0 6px}
+  .teacher-help .help-body ol,.teacher-help .help-body ul{margin:8px 0;padding-left:1.45em}
+  .teacher-help .help-body li{margin:6px 0}
+  .teacher-help .help-example{
+    background:#05081a;border:1.5px solid var(--line);border-radius:12px;
+    padding:11px 14px;margin:12px 0;
+  }
+  .teacher-help .help-example strong{color:var(--yellow)}
+
   footer{
     max-width:1180px;margin:26px auto 0;padding:18px 16px 30px;text-align:center;
     color:var(--muted);font-size:.92rem;line-height:1.8;border-top:1.5px solid var(--line);
@@ -648,6 +670,37 @@
       <div class="status info" id="editor-status"></div>
     </div>
   </section>
+
+  <!-- ============ 老師說明 ============ -->
+  <details class="teacher-help" open>
+    <summary>📖 老師說明：合併匯入是什麼？題庫怎麼長大</summary>
+    <div class="help-body">
+      <p><strong>一句話講懂：</strong>以前匯入新題庫是「換一本新筆記本」，舊題目會被取代；合併匯入是「往同一本筆記本加新頁」，舊題目留著，新題目加進去，題庫越積越多。</p>
+
+      <h3>老師這樣做，題庫自己長大（不用打字出題）</h3>
+      <ol>
+        <li>打開「📝 題庫管理」，先選好你要擴充的那一組題庫。</li>
+        <li>按「🤖 複製 AI 擴充提示詞」，貼給 Gemini。它已經帶著目前全部題目，會再生 20 題不重複、同格式的 JSON。</li>
+        <li>複製 Gemini 的回答回來，匯入方式選「➕ 合併加入」，貼上就好。</li>
+        <li>系統自動去重，並報告「新增 X 題、跳過重複 Y 題、目前共 Z 題」，自動存回書櫃。</li>
+      </ol>
+      <p class="help-example"><strong>範例：</strong>動物單字原本 6 題，AI 再生 20 題，其中 2 題重複被跳過 → 新增 18 題，共 24 題。下週再擴充一次，就 40 幾題了。</p>
+
+      <h3>什麼時候用哪個？</h3>
+      <ul>
+        <li><strong>合併加入：</strong>同一個主題想加題目（最常用）。</li>
+        <li><strong>取代：</strong>換一個全新主題，例如從動物換成植物。</li>
+      </ul>
+
+      <h3>小提醒</h3>
+      <ul>
+        <li>建議每組 <strong>30～50 題</strong>最好玩：一場對戰約用 8～15 題，30 題可以打 2～3 場不重複；上限 200 題，超過會明說截斷幾題，不會默默丟掉。</li>
+        <li>去重是自動的，題目文字一樣就跳過，大小寫和空白不同也認得出來。</li>
+        <li>合併後先存在你的書櫃（與學習遊樂園共用，九種遊戲都吃得到變大的題庫）；想讓其他老師也用到，再按雲端上傳覆蓋一次。</li>
+        <li>操作前先確認目前選的是你要擴充的那組，別加錯本筆記本。</li>
+      </ul>
+    </div>
+  </details>
 </div>
 
 <footer>
